@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>泰文邏輯練習</title>
+<title>跟摸咕一起學泰文</title>
 <meta name="theme-color" content="#FFF8EF">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="泰文練習">
+<meta name="apple-mobile-web-app-title" content="跟摸咕學泰文">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -26,16 +26,6 @@
   --font-sign:'Kanit',sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#1E1915; --surface:#2A231D; --line:#3E342B; --ink:#5C4A3C; --shadow:#0F0B08; --fg:#F1E7DA; --muted:#B3A391; --soft:#3A3027;
-  --btn:#6F8FBA; --accent:#FC7A4E;
-  --mid:#86A9EC; --high:#F09A66; --high-bar:#F09A66; --low:#B8A4EC; --vowel:#BDB2A6; --tone:#F084A8;
-  --ok:#5DBB8C; --ok-bg:#20332A; --warn:#E3AE52; --warn-bg:#3A2E1B; --warn-fg:#F2D49A; --on-accent:#FFFFFF; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#1E1915; --surface:#2A231D; --line:#3E342B; --ink:#5C4A3C; --shadow:#0F0B08; --fg:#F1E7DA; --muted:#B3A391; --soft:#3A3027;
-  --btn:#6F8FBA; --accent:#FC7A4E;
-  --mid:#86A9EC; --high:#F09A66; --high-bar:#F09A66; --low:#B8A4EC; --vowel:#BDB2A6; --tone:#F084A8;
-  --ok:#5DBB8C; --ok-bg:#20332A; --warn:#E3AE52; --warn-bg:#3A2E1B; --warn-fg:#F2D49A; --on-accent:#FFFFFF; color-scheme:dark}
 /* 夜間模式：暖色暗底，降低藍光；類別顏色對應不變 */
 body.night{
   --bg:#1D1915; --surface:#28221C; --line:#3E352B; --ink:#5A4838; --shadow:#0E0A07; --fg:#ECE2D4; --muted:#AC9F8E; --soft:#3A3129;
@@ -169,6 +159,13 @@ details.card summary{font-weight:800;cursor:pointer}
 .tab.on svg{color:var(--accent)}
 .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--accent);color:#2B1810;font-style:normal;font-size:11px;font-weight:900;border:2px solid var(--ink);border-radius:999px;padding:0 5px;line-height:16px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* v1.4 封面 */
+.cover{min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);display:flex;flex-direction:column;gap:12px}
+.cover-mogu{align-self:center;width:min(220px,58vw);height:auto}
+.cover-title{font-size:30px;font-weight:900;letter-spacing:1px}
+.cover-en{font-size:15px;font-weight:800;letter-spacing:3px;color:var(--accent);text-transform:uppercase}
+.cover-start{min-height:72px;font-size:24px;letter-spacing:4px;border-radius:24px}
+.readycard{flex-direction:row;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--fg)}
 
 </style>
 </head>
@@ -177,7 +174,7 @@ details.card summary{font-weight:800;cursor:pointer}
 
 <script>
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 /* =========================================================
    1. 泰文資料
    ========================================================= */
@@ -693,7 +690,7 @@ function label(id){
   if(it.kind==='f') return it.show; if(it.kind==='tn') return TONES[it.tone].n; if(it.kind==='tr') return it.text.split('→')[0].trim();
   return '';
 }
-function nightActive(){ const m=S.settings.night||'auto'; if(m==='on') return true; if(m==='off') return false; const h=hourNow(); return h>=19 || h<5 || !!(run && run.phase==='night'); }
+function nightActive(){ const m=S.settings.night||'auto'; if(m==='on') return true; if(m==='off') return false; const h=hourNow(); return h>=19 || h<5; }
 
 /* =========================================================
    6. 出題
@@ -1102,11 +1099,11 @@ function buildDiag(){
 /* =========================================================
    8. 畫面
    ========================================================= */
-let route = {name:'home'};
+let route = {name:'cover'};   // 每次打開 App 先看封面
 let run = null;
 function go(r){ route=r; render(); window.scrollTo(0,0); }
 let toast = null;
-const TABS = [['home','今天','today'],['map','地圖','map'],['book','錯題本','book'],['settings','設定','settings']];
+const TABS = [['home','今天','today'],['map','學習地圖','map'],['book','錯題本','book'],['settings','設定','settings']];
 const TABBED = ['home','map','book','settings','rules'];
 function renderTabs(){
   let t=document.getElementById('tabs');
@@ -1117,7 +1114,7 @@ function renderTabs(){
   const cur = route.name==='rules'?'map':route.name;
   const n = bookIds().length;
   t.innerHTML = TABS.map(([k,lbl,ic])=>`<button class="tab ${cur===k?'on':''}" data-tab="${k}" ${cur===k?'aria-current="page"':''}>${ICON[ic]}<span>${lbl}</span>${k==='book'&&n?`<i class="badge">${n>99?'99+':n}</i>`:''}</button>`).join('');
-  t.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tab; if(k==='map'){ mapState.sel=null; go({name:'map',sid:mapState.last||'S1'}); } else go({name:k}); });
+  t.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ const k=b.dataset.tab; mapState.sel=null; go({name:k}); });
 }
 function render(){
   document.body.classList.toggle('night', nightActive());
@@ -1132,13 +1129,14 @@ function render(){
   if(r==='trace') return renderTrace();
   if(r==='settings') return renderSettings();
   if(r==='welcome') return renderWelcome();
+  if(r==='cover') return renderCover();
   if(r==='rules') return renderRules();
 }
 function meter(v,max){ return `<div class="meter" role="img" aria-label="${v} / ${max}"><i style="width:${Math.min(100,Math.round(v/max*100))}%"></i></div>`; }
 function backupNote(){
   if(!storageOk) return '<div class="note">這個瀏覽器無法保存進度。請用 Chrome 開啟，不要用無痕模式。</div>';
   const lb = S.lastBackup;
-  if(!lb || diffDays(lb,dayKey())>=7) return `<div class="note">進度只存在這支手機。${lb?`上次備份是 ${lb}，`:''}建議每週到「語音與設定」匯出一次備份。</div>`;
+  if(!lb || diffDays(lb,dayKey())>=7) return `<div class="note">進度只存在這支手機。${lb?`上次備份是 ${lb}，`:''}建議每週到「設定」匯出一次備份。</div>`;
   return `<p class="small muted">進度存在這支手機，上次備份 ${lb}。</p>`;
 }
 function renderHome(){
@@ -1162,16 +1160,6 @@ function renderHome(){
       <button class="btn ${isEvening()?'':'primary'}" id="test">${d.testDone?'再考一輪':'開始考試（約 15 分鐘）'}</button>`;
   else testBody = `<p class="muted">今晚學完，明天早上或中午就有考試。考試要隔一晚才開放，讓記憶先在睡眠中整理。</p>`;
   const testCard = `<div class="card"><div class="row between"><h2>今天考試</h2><button class="pill ${quiet()?'on':''}" id="qt" aria-pressed="${quiet()}">安靜模式：${quiet()?'開':'關'}</button></div>${testBody}</div>`;
-  const clsCount = k => { const all=CONS.filter(c=>c.cls===k&&c.freq); return `${all.filter(c=>lvl(c.id)>=2).length} / ${all.length}`; };
-  const stageRow = s => {
-    const open=stageOpen(s.id), pass=stagePassed(s.id), cur=open&&!pass;
-    const items=stageItems(s.id).filter(i=>ITEM[i] && ITEM[i].th!=='Alvis'), fam=items.filter(i=>lvl(i)>=2).length;
-    const ready = cur && testReady(s.id);
-    return `<div class="stage ${pass?'done':cur?'cur':''} ${open?'':'lock'}"><span class="dot"></span>
-      <div class="grow"><div style="font-weight:700">${s.name}</div><div class="small muted">${pass?'已過關':open?`熟悉 ${fam} / ${items.length}${ready?'・可以考了':''}`:esc(lockText(s))}</div></div>
-      ${s.line!=='C'?`<button class="pill" data-map="${s.id}">${s.line==='L'?'地圖':s.line==='W'?'組字圖':'說明'}</button>`:''}
-      ${open && (ready||pass) ? `<button class="pill" data-test="${s.id}">${pass?'再考一次':'階段考'}</button>`:''}</div>`;
-  };
   const ro = reviewOnlyTonight();
   const pose = isEvening() ? (ro?'tired':(d.recallDone?'night':'study')) : (testN&&!d.testDone?'morning':'thanks');
   const bubble = isEvening()
@@ -1188,30 +1176,48 @@ function renderHome(){
   </div>
   ${isEvening()? nightCard+testCard : testCard+nightCard}
   ${wk?`<div class="note">本週最常錯：<b>${wk.cat}</b>（${wk.n} 次）<span class="th"> ${wk.ids.map(esc).join('　')}</span></div>`:''}
-  <div class="col"><h3 class="muted">字母熟練度（熟悉以上）</h3>
-    <div class="grid3">
-      <div class="mini bar-mid"><span class="t c-mid">ก</span><span class="small" style="font-weight:500">中子音</span><span class="small muted">${clsCount('mid')}</span></div>
-      <div class="mini bar-high"><span class="t c-high">ข</span><span class="small" style="font-weight:500">高子音</span><span class="small muted">${clsCount('high')}</span></div>
-      <div class="mini bar-low"><span class="t c-low">ค</span><span class="small" style="font-weight:500">低子音</span><span class="small muted">${clsCount('low')}</span></div>
-    </div></div>
-  ${['L','T','C','W'].map(l=>`<div class="col"><h3 class="muted">${LINES[l]}</h3><div class="path">${STAGES.filter(s=>s.line===l).map(stageRow).join('')}</div></div>`).join('')}
-  <div class="row" style="flex-wrap:wrap;gap:4px 16px">
-    <button class="linkbtn" data-go="rules">聲調規則表</button>
-  </div>
-  ${backupNote()}`;
+  ${readyStages().map(s=>`<button class="card readycard" data-test="${s.id}">${mogu('cheer',56)}<span class="grow" style="text-align:left"><b>「${s.name}」可以考了</b><br><span class="small muted">${LINES[s.line]}・階段考 20 題，80% 過關</span></span><span aria-hidden="true" style="font-size:22px;font-weight:900">→</span></button>`).join('')}
+  ${backupDue()?backupNote():''}`;
   if(toast){ const t0=toast; setTimeout(()=>{ if(toast===t0){ toast=null; const el=$app.querySelector('.toast'); if(el) el.remove(); } },3500); }
   document.getElementById('night').onclick=()=>startNight(ns.k);
   const rc=document.getElementById('recall'); if(rc) rc.onclick=()=>startNight('recall');
   const tb=document.getElementById('test'); if(tb) tb.onclick=startDayTest;
   document.getElementById('qt').onclick=()=>{ S.settings.quiet=!quiet(); touch(); render(); };
   $app.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>startStageTest(b.dataset.test));
-  $app.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:b.dataset.map}); });
-  $app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go({name:b.dataset.go}));
+}
+function readyStages(){ return STAGES.filter(s=>stageOpen(s.id) && !stagePassed(s.id) && testReady(s.id)); }
+function backupDue(){ const lb=S.lastBackup; return !storageOk || !lb || diffDays(lb,dayKey())>=7; }
+
+/* ---------- 封面：每次打開 App ---------- */
+function nextAction(){
+  if(!S.onboarded) return {sub:'第一次使用：先決定從哪裡開始',fn:()=>go({name:'welcome'})};
+  const d=dayRec(), tp=testPlan(), testN=Math.min(12,tp.A.length+tp.B.length+tp.sk.length);
+  if(testN && !d.testDone) return {sub:`今天考試 ${testN} 項・約 15 分鐘`,fn:startDayTest};
+  const ns=nightStep();
+  if(isEvening() || !bookIds().length) return {sub:ns.label,fn:()=>startNight(ns.k)};
+  return {sub:`今天考完了，練一下錯題本（${Math.min(10,bookIds().length)} 題）`,fn:startBook};
+}
+function renderCover(){
+  const na = nextAction();
+  $app.innerHTML = `<div class="cover">
+    <div class="spacer"></div>
+    ${mogu(isEvening()?'study':'morning',220,'cover-mogu')}
+    <div class="col" style="gap:4px;align-items:center;text-align:center">
+      <h1 class="cover-title">跟摸咕一起學泰文</h1>
+      <span class="cover-en">Learn Thai with MOGU</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn primary cover-start" id="start">START</button>
+    <p class="small muted" style="text-align:center">${esc(na.sub)}</p>
+    ${S.onboarded?'<button class="linkbtn" id="today" style="align-self:center">看今天的安排</button>':''}
+  </div>`;
+  document.getElementById('start').onclick=na.fn;
+  const t=document.getElementById('today'); if(t) t.onclick=()=>go({name:'home'});
 }
 function renderWelcome(){
   $app.innerHTML = `
   <div class="hero">${mogu('morning',110,'hero-mogu')}<div class="bubble">你好，我是<b>摸咕</b>！陪你每天練一點泰文。</div></div>
-  <h1>泰文邏輯練習</h1>
+  <h1>跟摸咕一起學泰文</h1>
   <p>每天兩個時段：<b>睡前 30 分鐘學新內容</b>，<b>隔天早上或中午 15 分鐘考試</b>。中間睡一覺，讓記憶先整理再檢驗。每段約 5 分鐘，可以隨時中斷。</p>
   <div class="card"><h2>先做一次程度診斷？</h2>
   <p class="muted">已經學過的字母，答對就直接標成「熟悉」，不用從頭來。約 10 分鐘，每一部分都可以略過。</p></div>
@@ -1402,16 +1408,33 @@ function renderMap(sid,inRun){
   bindQuit(); bindMap(sid,true,q);
   document.getElementById('go').onclick=()=>{ sx(sid).mapSeen=true; next(); };
 }
+function stageRow(s){
+  const open=stageOpen(s.id), pass=stagePassed(s.id), cur=open&&!pass;
+  const items=stageItems(s.id).filter(i=>ITEM[i] && ITEM[i].th!=='Alvis'), fam=items.filter(i=>lvl(i)>=2).length;
+  const ready = cur && testReady(s.id);
+  return `<div class="stage ${pass?'done':cur?'cur':''} ${open?'':'lock'}"><span class="dot"></span>
+    <div class="grow"><div style="font-weight:800">${s.name}</div><div class="small muted">${pass?'已過關':open?`熟悉 ${fam} / ${items.length}${ready?'・可以考了':''}`:esc(lockText(s))}</div></div>
+    ${s.line!=='C'?`<button class="pill" data-map="${s.id}">${s.line==='L'?'地圖':s.line==='W'?'組字圖':'說明'}</button>`:''}
+    ${open && (ready||pass) ? `<button class="pill ${ready?'on':''}" data-test="${s.id}">${pass?'再考一次':'階段考'}</button>`:''}</div>`;
+}
+function renderOverview(){
+  $app.innerHTML = `<h1>學習地圖</h1>
+  <p class="small muted">四條線同時前進：字母、聲調、會話、組字。點「地圖」看字母與規則，熟悉後就能參加階段考。</p>
+  ${['L','T','C','W'].map(l=>`<div class="col"><h3 class="muted">${LINES[l]}</h3><div class="path">${STAGES.filter(s=>s.line===l).map(stageRow).join('')}</div></div>`).join('')}
+  <button class="linkbtn" data-go="rules" style="align-self:flex-start">聲調規則表</button>`;
+  $app.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>startStageTest(b.dataset.test));
+  $app.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:b.dataset.map}); });
+  $app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go({name:b.dataset.go}));
+}
 function renderMapPage(){
-  const sid = SMAP[route.sid]&&SMAP[route.sid].line!=='C' ? route.sid : 'S1', s=SMAP[sid];
+  if(!route.sid || !SMAP[route.sid] || SMAP[route.sid].line==='C') return renderOverview();
+  const sid = route.sid, s=SMAP[sid];
   mapState.last = sid;
   const chips = STAGES.filter(x=>x.line===s.line);
-  const firstOf = l => (currentStage(l)||STAGES.find(x=>x.line===l)).id;
-  $app.innerHTML = `<h1>地圖</h1>
-  <div class="seg">${[['L','字母'],['T','聲調'],['W','組字']].map(([l,t])=>`<button class="pill ${s.line===l?'on':''}" data-line="${l}">${t}</button>`).join('')}</div>
+  $app.innerHTML = `<button class="linkbtn" id="back" style="align-self:flex-start">← 學習地圖</button>
   <div class="stagechips">${chips.map(x=>`<button class="pill ${x.id===sid?'on':''}" data-sid="${x.id}">${x.line==='L'?'':x.id+' '}${x.name.replace(/：.*$/,'')}</button>`).join('')}</div>
   <div class="row between"><h2>${s.name}</h2>${s.line==='T'?'<button class="linkbtn" data-go="rules">規則表</button>':''}</div>${mapBody(sid,mapState.sel && ITEM[mapState.sel] && s.all && s.all().includes(mapState.sel)?mapState.sel:null)}`;
-  $app.querySelectorAll('[data-line]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:firstOf(b.dataset.line)}); });
+  document.getElementById('back').onclick=()=>go({name:'map'});
   $app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go({name:b.dataset.go}));
   $app.querySelectorAll('[data-sid]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:b.dataset.sid}); });
   bindMap(sid,false,mapState);
@@ -1841,8 +1864,8 @@ function renderSettings(){
     <div class="seg">${[['auto','自動'],['always','永遠顯示'],['hide','隱藏']].map(([k,t])=>`<button class="pill ${rm===k?'on':''}" data-roman="${k}">${t}</button>`).join('')}</div></div>
   <div class="card"><h3>字體大小</h3>
     <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['s','小'],['m','標準'],['l','大'],['xl','特大']].map(([k,t])=>`<button class="pill ${sz===k?'on':''}" data-size="${k}">${t}</button>`).join('')}</div></div>
-  <div class="card"><h3>夜間模式</h3><p class="small muted">暖色暗底、降低藍光。「自動」在晚上 7 點到清晨 5 點，以及做今晚學習時開啟。</p>
-    <div class="seg">${[['auto','自動'],['on','永遠開'],['off','關閉']].map(([k,t])=>`<button class="pill ${nm===k?'on':''}" data-night="${k}">${t}</button>`).join('')}</div></div>
+  <div class="card"><h3>夜間模式</h3><p class="small muted">暖色暗底、降低藍光。「自動」只看時間：晚上 7 點到清晨 5 點是暗底，其他時間是奶油白，不跟隨手機的深色模式。</p>
+    <div class="seg">${[['auto','自動（依時間）'],['off','永遠淺色'],['on','永遠深色']].map(([k,t])=>`<button class="pill ${nm===k?'on':''}" data-night="${k}">${t}</button>`).join('')}</div></div>
   <div class="card"><h3>安靜模式</h3><p class="small muted">在公共場合考試時開啟：不自動播放聲音，要聽的題目可以戴耳機作答或先略過，略過不算錯。</p>
     <button class="pill ${quiet()?'on':''}" id="qt" style="align-self:flex-start">安靜模式：${quiet()?'開':'關'}</button></div>
   <div class="card"><h3>語速</h3>
