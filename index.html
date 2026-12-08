@@ -195,7 +195,7 @@ details.card summary{font-weight:800;cursor:pointer}
 
 <script>
 'use strict';
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 /* =========================================================
    1. 泰文資料
    ========================================================= */
@@ -406,7 +406,14 @@ const VOCAB_RAW = [
  // 1.7 常用問句 3：有沒有、在哪裡
  ['มี','mii','有','C6'],['ห้องน้ำ','hɔ̂ng-nám','廁所','C6'],['น้ำ','nám','水','C6'],['ข้าว','kâao','飯','C6'],
  ['ชาเย็น','chaa-yen','泰式冰奶茶','C6'],['ตรง','dtrong','（ตรงไหน ＝ 哪個位置）','C6'],['ตลาด','dtà-làat','市場','C6'],
- ['ร้านอาหาร','ráan-aa-hǎan','餐廳','C6'],['สถานี','sà-tǎa-nii','車站','C6'],['รถไฟฟ้า','rót-fai-fáa','捷運（BTS）','C6'],['เซเว่น','see-wên','7-11','C6']
+ ['ร้านอาหาร','ráan-aa-hǎan','餐廳','C6'],['สถานี','sà-tǎa-nii','車站','C6'],['รถไฟฟ้า','rót-fai-fáa','捷運（BTS）','C6'],['เซเว่น','see-wên','7-11','C6'],
+ // 1.8 常用問句 4：點菜
+ ['นี่','nîi','這、這個','C7'],['ผัดไทย','pàt-tai','泰式炒河粉','C7'],['ส้มตำ','sôm-dtam','涼拌青木瓜絲','C7'],['ฉัน','chǎn','我（女性）','C7'],
+ ['แล้ว','lɛ́ɛo','那（接著問）','C7'],['ล่ะ','lâ','呢','C7'],['เคย','kəəi','曾經（เคย V ＝ V 過）','C7'],
+ ['ไก่','gài','雞','C7'],['เป็ด','bpèt','鴨','C7'],['หมู','mǔu','豬','C7'],['เนื้อ','nʉ́a','牛肉','C7'],['กุ้ง','gûng','蝦','C7'],
+ ['ปู','bpuu','螃蟹','C7'],['ปลา','bplaa','魚','C7'],['ปลาหมึก','bplaa-mʉ̀k','花枝、魷魚','C7'],['ทะเล','tá-lee','海','C7'],['หอย','hɔ̌i','貝類','C7'],
+ ['ทอด','tɔ̂ɔt','炸','C7'],['ย่าง','yâang','烤（燒烤）','C7'],['ปิ้ง','bpîng','烤（小火慢烤）','C7'],['เผา','pǎo','烤（直火）','C7'],['นึ่ง','nʉ̂ng','蒸','C7'],
+ ['กะเพรา','gà-prao','打拋（九層塔）','C7'],['กระเทียม','grà-tiam','蒜頭','C7'],['มะนาว','má-naao','檸檬','C7'],['ผงกะหรี่','pǒng-gà-rìi','咖哩粉','C7'],['ไข่','kài','蛋','C7']
 ];
 const VOCAB = VOCAB_RAW.map(a=>({id:'w:'+a[0],kind:'w',th:a[0],r:a[1],zh:a[2],stage:a[3]}));
 const WMAP = Object.fromEntries(VOCAB.map(w=>[w.th,w]));
@@ -429,7 +436,12 @@ const PARTS = {
  'ผัด':['pàt','炒'],'ห้อง':['hɔ̂ng','房間'],'ร้าน':['ráan','店'],'อาหาร':['aa-hǎan','食物'],'กาแฟ':['gaa-fɛɛ','咖啡'],'ขาย':['kǎai','賣'],
  'ยา':['yaa','藥'],'ตลาด':['dtà-làat','市場'],'รถ':['rót','車'],'ไฟ':['fai','火、電'],'ฟ้า':['fáa','天空'],'ใต้':['dtâi','下面'],
  'ดิน':['din','土、地'],'เมล์':['mee','郵件（英文 mail）'],'เครื่อง':['krʉ̂ang','機器'],'บิน':['bin','飛'],'สนาม':['sà-nǎam','場地'],
- 'ท่า':['tâa','碼頭、港口'],'เรือ':['rʉa','船'],'สถานี':['sà-tǎa-nii','車站'],'รถไฟ':['rót-fai','火車']
+ 'ท่า':['tâa','碼頭、港口'],'เรือ':['rʉa','船'],'สถานี':['sà-tǎa-nii','車站'],'รถไฟ':['rót-fai','火車'],
+ 'ไก่':['gài','雞'],'เป็ด':['bpèt','鴨'],'หมู':['mǔu','豬'],'เนื้อ':['nʉ́a','牛肉'],'กุ้ง':['gûng','蝦'],'ปู':['bpuu','螃蟹'],'ปลา':['bplaa','魚'],
+ 'ปลาหมึก':['bplaa-mʉ̀k','花枝'],'หอย':['hɔ̌i','貝類'],'ทะเล':['tá-lee','海'],'ทอด':['tɔ̂ɔt','炸'],'ย่าง':['yâang','烤'],'ปิ้ง':['bpîng','烤'],
+ 'เผา':['pǎo','烤'],'นึ่ง':['nʉ̂ng','蒸'],'กะเพรา':['gà-prao','打拋'],'กระเทียม':['grà-tiam','蒜頭'],'มะนาว':['má-naao','檸檬'],
+ 'ผงกะหรี่':['pǒng-gà-rìi','咖哩粉'],'เผ็ด':['pèt','辣'],'ไข่':['kài','蛋'],'เจียว':['jiao','煎（蛋液）'],'ดาว':['daao','星星'],
+ 'เค็ม':['kem','鹹'],'มัน':['man','油'],'ยำ':['yam','涼拌'],'ผัก':['pàk','菜'],'บุ้ง':['bûng','空心菜']
 };
 // [泰文, 拼音, 意思, 零件, 階段, 分組]
 const COMP_RAW = [
@@ -447,15 +459,27 @@ const COMP_RAW = [
  ['รถไฟ','rót-fai','火車',['รถ','ไฟ'],'W3','รถ 車'],['รถไฟใต้ดิน','rót-fai-dtâi-din','地鐵（MRT）',['รถ','ไฟ','ใต้','ดิน'],'W3','รถ 車'],
  ['รถเมล์','rót-mee','公車',['รถ','เมล์'],'W3','รถ 車'],['สถานีรถไฟ','sà-tǎa-nii-rót-fai','火車站',['สถานี','รถไฟ'],'W3','รถ 車'],
  ['เครื่องบิน','krʉ̂ang-bin','飛機',['เครื่อง','บิน'],'W3','บิน・เรือ 飛與船'],['สนามบิน','sà-nǎam-bin','機場',['สนาม','บิน'],'W3','บิน・เรือ 飛與船'],
- ['ท่าเรือ','tâa-rʉa','碼頭',['ท่า','เรือ'],'W3','บิน・เรือ 飛與船']
+ ['ท่าเรือ','tâa-rʉa','碼頭',['ท่า','เรือ'],'W3','บิน・เรือ 飛與船'],
+ ['ไก่ทอด','gài-tɔ̂ɔt','炸雞',['ไก่','ทอด'],'W4','肉＋做法'],['ไก่ย่าง','gài-yâang','烤雞',['ไก่','ย่าง'],'W4','肉＋做法'],
+ ['เป็ดย่าง','bpèt-yâang','烤鴨',['เป็ด','ย่าง'],'W4','肉＋做法'],['หมูปิ้ง','mǔu-bpîng','烤豬肉串',['หมู','ปิ้ง'],'W4','肉＋做法'],
+ ['กุ้งเผา','gûng-pǎo','烤蝦',['กุ้ง','เผา'],'W4','肉＋做法'],['ปูนึ่ง','bpuu-nʉ̂ng','蒸螃蟹',['ปู','นึ่ง'],'W4','肉＋做法'],
+ ['ไก่ผัดกะเพรา','gài-pàt-gà-prao','打拋雞',['ไก่','ผัด','กะเพรา'],'W4','肉＋做法＋口味'],['หมูทอดกระเทียม','mǔu-tɔ̂ɔt-grà-tiam','蒜頭炸豬肉',['หมู','ทอด','กระเทียม'],'W4','肉＋做法＋口味'],
+ ['ปลาหมึกทอดกระเทียม','bplaa-mʉ̀k-tɔ̂ɔt-grà-tiam','蒜頭炸花枝',['ปลาหมึก','ทอด','กระเทียม'],'W4','肉＋做法＋口味'],['ปลานึ่งมะนาว','bplaa-nʉ̂ng-má-naao','檸檬蒸魚',['ปลา','นึ่ง','มะนาว'],'W4','肉＋做法＋口味'],
+ ['กุ้งผัดผงกะหรี่','gûng-pàt-pǒng-gà-rìi','咖哩粉炒蝦',['กุ้ง','ผัด','ผงกะหรี่'],'W4','肉＋做法＋口味'],['หอยผัดเผ็ด','hɔ̌i-pàt-pèt','辣炒貝類',['หอย','ผัด','เผ็ด'],'W4','肉＋做法＋口味'],
+ ['อาหารทะเล','aa-hǎan-tá-lee','海鮮',['อาหาร','ทะเล'],'W4','肉＋做法'],
+ ['ไข่ไก่','kài-gài','雞蛋',['ไข่','ไก่'],'W4','ไข่ 蛋'],['ไข่เจียว','kài-jiao','煎蛋（蛋捲）',['ไข่','เจียว'],'W4','ไข่ 蛋'],['ไข่ดาว','kài-daao','荷包蛋',['ไข่','ดาว'],'W4','ไข่ 蛋'],
+ ['ไข่ต้ม','kài-dtôm','白煮蛋',['ไข่','ต้ม'],'W4','ไข่ 蛋'],['ไข่เค็ม','kài-kem','鹹蛋',['ไข่','เค็ม'],'W4','ไข่ 蛋'],
+ ['ข้าวมันไก่','kâao-man-gài','海南雞飯',['ข้าว','มัน','ไก่'],'W4','常點菜名'],['ข้าวผัดปู','kâao-pàt-bpuu','蟹肉炒飯',['ข้าว','ผัด','ปู'],'W4','常點菜名'],
+ ['ต้มยำกุ้ง','dtôm-yam-gûng','酸辣蝦湯',['ต้ม','ยำ','กุ้ง'],'W4','常點菜名'],['ผัดผักบุ้ง','pàt-pàk-bûng','炒空心菜',['ผัด','ผัก','บุ้ง'],'W4','常點菜名']
 ];
 const COMPS = COMP_RAW.map(a=>({id:'k:'+a[0],kind:'k',th:a[0],r:a[1],zh:a[2],parts:a[3],stage:a[4],g:a[5],lit:a[3].map(p=>PARTS[p][1].split('、')[0]).join('＋')}));
 const KMAP = Object.fromEntries(COMPS.map(k=>[k.th,k]));
 // 只差順序或只差一個零件的對比組
-const KPAIRS = [['ใจดี','ดีใจ'],['ใจร้อน','ใจเย็น'],['ข้าวเปล่า','น้ำเปล่า'],['เครื่องบิน','สนามบิน'],['รถไฟ','รถไฟใต้ดิน'],['หมี่ผัด','หมี่น้ำ']];
+const KPAIRS = [['ไก่ทอด','ไก่ย่าง'],['ไข่ต้ม','ไข่เค็ม'],['หมูทอดกระเทียม','ปลาหมึกทอดกระเทียม'],['ใจดี','ดีใจ'],['ใจร้อน','ใจเย็น'],['ข้าวเปล่า','น้ำเปล่า'],['เครื่องบิน','สนามบิน'],['รถไฟ','รถไฟใต้ดิน'],['หมี่ผัด','หมี่น้ำ']];
 const W_RULE = {
   W1:'<span class="th">ใจ</span>（心）是最常見的組字零件。<br><b>ใจ 放前面</b>：描述一個人的<b>個性</b>，例如 <span class="th">ใจดี</span>（心＋好＝善良）。<br><b>ใจ 放後面</b>：描述當下的<b>感受</b>，例如 <span class="th">ดีใจ</span>（好＋心＝開心）。<br>同樣兩個零件，順序一換，意思就換。',
   W2:'點餐的字都是「<b>主食＋做法或特色</b>」：主角放前面，說明放後面，和中文「白飯、炒麵」的順序相反。<br><span class="th">ข้าว</span> 飯・<span class="th">น้ำ</span> 水・<span class="th">ชา</span> 茶・<span class="th">หมี่</span> 麵，後面接 <span class="th">เปล่า</span>（什麼都不加）、<span class="th">ผัด</span>（炒）、<span class="th">เย็น</span>（冰）……',
+  W4:'菜名是「<b>主角在前，做法和口味依序往後接</b>」，和中文相反：<br><span class="th">ไก่</span> 雞＋<span class="th">ทอด</span> 炸＝炸雞；<span class="th">ปลา</span> 魚＋<span class="th">นึ่ง</span> 蒸＋<span class="th">มะนาว</span> 檸檬＝檸檬蒸魚。<br>學會 10 種肉和 6 種做法，就能組出幾十道菜。',
   W3:'地方和交通工具都是「<b>類別在前，哪一種在後</b>」：<br><span class="th">ร้าน</span> 店＋<span class="th">กาแฟ</span> 咖啡＝咖啡店；<span class="th">รถ</span> 車＋<span class="th">ไฟ</span> 火＝火車。<br>零件可以一直往後接：<span class="th">รถไฟ</span> 火車＋<span class="th">ใต้ดิน</span> 地底下＝地鐵。'
 };
 
@@ -483,9 +507,11 @@ const STAGES = [
  {id:'C4',line:'C',name:'要不要、會不會',desc:'V ไหม？／V ได้ไหม？（講義 1.6）',items:()=>VOCAB.filter(w=>w.stage==='C4').map(w=>w.id)},
  {id:'C5',line:'C',name:'去哪裡、在哪裡做',desc:'V ที่ไหน？／V＋形容詞 ไหม？（講義 1.6）',items:()=>VOCAB.filter(w=>w.stage==='C5').map(w=>w.id)},
  {id:'C6',line:'C',name:'有沒有、在哪裡',desc:'มี X ไหม？／X อยู่ที่ไหน？（講義 1.7）',items:()=>VOCAB.filter(w=>w.stage==='C6').map(w=>w.id)},
+ {id:'C7',line:'C',name:'點菜',desc:'นี่อะไร？／เคยกิน…ไหม？（講義 1.8）',items:()=>VOCAB.filter(w=>w.stage==='C7').map(w=>w.id)},
  {id:'W1',line:'W',name:'ใจ 心',desc:'ใจ 在前＝個性，在後＝感受',items:()=>COMPS.filter(k=>k.stage==='W1').map(k=>k.id)},
  {id:'W2',line:'W',name:'吃喝：主食＋做法',desc:'ข้าว น้ำ ชา หมี่ 後面接說明',items:()=>COMPS.filter(k=>k.stage==='W2').map(k=>k.id)},
- {id:'W3',line:'W',name:'地方與交通',desc:'類別在前：ร้าน รถ ห้อง ตลาด',items:()=>COMPS.filter(k=>k.stage==='W3').map(k=>k.id)}
+ {id:'W3',line:'W',name:'地方與交通',desc:'類別在前：ร้าน รถ ห้อง ตลาด',items:()=>COMPS.filter(k=>k.stage==='W3').map(k=>k.id)},
+ {id:'W4',line:'W',name:'菜名',desc:'肉＋做法＋口味',items:()=>COMPS.filter(k=>k.stage==='W4').map(k=>k.id)}
 ];
 const LINES = {L:'字母線',T:'聲調線',C:'會話線',W:'組字線'};
 const SMAP = Object.fromEntries(STAGES.map(s=>[s.id,s]));
@@ -910,7 +936,7 @@ function drill(dtype,instr,model,cue,answers,extra){
   const ids = uniqBy(answers[0].filter(t=>WMAP[t] && WMAP[t].stage!=='X').map(t=>WMAP[t].id),x=>x);
   return Object.assign({qt:'drill',kind:'drill',dtype,instr,model,cue,answers,items:ids,cat:'order'},extra||{});
 }
-const DT = {sub:'替換練習',trans:'轉換練習',resp:'回應練習',exp:'擴展練習'};
+const DT = {sub:'替換練習',trans:'轉換練習',resp:'回應練習',exp:'擴展練習',dish:'組菜名'};
 function genDrill(topic){
   const known = t => lvl(WMAP[t]?WMAP[t].id:'')>=1 || !WMAP[t];
   if(topic==='C1'){
@@ -985,6 +1011,17 @@ function genDrill(topic){
       ()=>{ const k=pick([['是',[ad[1]]],['很',[ad[1],'มาก']],['不',['ไม่',ad[1]]],['不太',['ไม่','ค่อย',ad[1]]]]);
             return drill('resp','聽問題，用形容詞回答（加 ครับ）',[ad[0],ad[1],'ไหม'],k[0],[kc(k[1]),k[1]],{heard:ad[0]+ad[1]+'ไหมครับ'}); },
       ()=>drill('resp','對方問你去哪裡，回答「去學（泰文）」',['ไป','ไหน','ครับ'],'去學泰文',[kc(['ไป','เรียน','ภาษา','ไทย']),['ไป','เรียน','ภาษา','ไทย']],{heard:'ไปไหนครับ'})
+    ])();
+  }
+  if(topic==='C7'){
+    const D = [['ผัดไทย','泰式炒河粉'],['ส้มตำ','涼拌青木瓜絲']]; const dd = pick(D);
+    return pick([
+      ()=>{ const yes=Math.random()<0.5; return drill('resp','對方問你吃過沒，照提示回答（加 ครับ）',['เคย','กิน',dd[0],'ไหม'],yes?'吃過':'沒吃過',[kc(yes?['เคย']:['ไม่','เคย']),yes?['เคย']:['ไม่','เคย'],kc(yes?['เคย','กิน']:['ไม่','เคย','กิน'])],{heard:'เคยกิน'+dd[0]+'ไหมครับ'}); },
+      ()=>drill('trans','改問「吃過…嗎？」',['กิน',dd[0]],'吃過'+dd[1]+'嗎？',[['เคย','กิน',dd[0],'ไหม']]),
+      ()=>drill('exp','擴展：我要… → 那你呢？',['ผม','เอา',dd[0]],'我要'+dd[1]+'，那你呢？',[['ผม','เอา',dd[0],'แล้ว','คุณ','ล่ะ']]),
+      ()=>drill('resp','對方問這是什麼，照提示回答（加 ครับ）',['นี่','อะไร'],dd[1],[kc([dd[0]]),[dd[0]],kc(['นี่',dd[0]])],{heard:'นี่อะไรครับ'}),
+      ()=>drill('sub','句型「มี X ไหม？」換成提示的菜',['มี','ส้มตำ','ไหม'],'有'+dd[1]+'嗎？',[['มี',dd[0],'ไหม']]),
+      ()=>drill('sub','句型「เอา X ไหม？」換成提示的菜',['เอา','ผัดไทย','ไหม'],'要'+dd[1]+'嗎？',[['เอา',dd[0],'ไหม']])
     ])();
   }
   if(topic==='C6'){
@@ -1167,7 +1204,7 @@ function renderHome(){
   if(!S.onboarded) return go({name:'welcome'});
   const d=dayRec(), wk=weakest(), now=new Date(), wd='日一二三四五六'[now.getDay()];
   const nightMin = Math.round((d.night||0)/60), n=reviewCount(), cu=currentUnit();
-  const stp = cu?unitStep(cu.id):null, pp = cu?practiceProgress(cu.id):null;
+  const stp = cu?unitStep(cu.id):null, pp = cu?practiceProgress(cu.id):null, lu = curLetterUnit();
   const chip = (k,lbl,state) => `<span class="stepchip ${state}">${state==='ok'?'✓ ':''}${lbl}</span>`;
   const unitCard = cu ? `<div class="card">
     <div class="row between"><span class="small muted">單元 ${cu.no}・講義 ${cu.handout}</span><span class="small muted">今晚 ${nightMin} / 30 分</span></div>
@@ -1193,6 +1230,7 @@ function renderHome(){
     </div>
   </div>
   ${isEvening()? unitCard+reviewCard : reviewCard+unitCard}
+  ${lu?`<button class="card readycard" id="lunit">${mogu('read',48)}<span class="grow" style="text-align:left"><b>字母 ${lu.no}・${esc(lu.name)}</b><br><span class="small muted">${STEP_TXT[unitStep(lu.id)]}・練習 ${practiceProgress(lu.id).done} / ${practiceProgress(lu.id).total}</span></span><span aria-hidden="true" style="font-size:22px;font-weight:900">→</span></button>`:''}
   ${wk?`<div class="note">本週最常錯：<b>${wk.cat}</b>（${wk.n} 次）<span class="th"> ${wk.ids.map(esc).join('　')}</span></div>`:''}
   ${backupDue()?backupNote():''}`;
   if(toast){ const t0=toast; setTimeout(()=>{ if(toast===t0){ toast=null; const el=$app.querySelector('.toast'); if(el) el.remove(); } },3500); }
@@ -1200,6 +1238,7 @@ function renderHome(){
   const up=document.getElementById('unitpr'); if(up) up.onclick=()=>startUnit(cu.id,'practice');
   const ur=document.getElementById('unitre'); if(ur) ur.onclick=()=>startUnit(cu.id,'teach');
   const tb=document.getElementById('test'); if(tb) tb.onclick=startReview;
+  const lb=document.getElementById('lunit'); if(lb) lb.onclick=()=>startUnit(lu.id);
   document.getElementById('qt').onclick=()=>{ S.settings.quiet=!quiet(); touch(); render(); };
 }
 function readyStages(){ return STAGES.filter(s=>stageOpen(s.id) && !stagePassed(s.id) && testReady(s.id)); }
@@ -1280,7 +1319,7 @@ function addTime(){
 }
 function header(){
   const n=run.steps.length, i=run.i;
-  const title = run.mode==='unit'?`單元 ${UMAP[run.unit].no}・${STEP_TXT[run.step]}`:run.mode==='stagetest'?`${SMAP[run.stage].name}・階段考`:run.mode==='diag'?'程度診斷':run.mode==='test'?'早上複習':run.mode==='book'?'錯題本練習':
+  const title = run.mode==='unit'?`${unitLabel(UMAP[run.unit])}・${STEP_TXT[run.step]}`:run.mode==='stagetest'?`${SMAP[run.stage].name}・階段考`:run.mode==='diag'?'程度診斷':run.mode==='test'?'早上複習':run.mode==='book'?'錯題本練習':
     ({relearn:'今晚・錯題重學',learn:'今晚・學習',recall:'今晚・睡前回想'})[run.kind]||'今晚';
   return `<div class="qhead"><button class="linkbtn" id="quit" aria-label="回首頁">✕ 離開</button><div class="progress"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="small muted">${Math.min(i+1,n)} / ${n}</span></div>
   <div class="row between"><span class="small muted">${title}</span><button class="pill ${quiet()?'on':''}" id="qtr" aria-pressed="${quiet()}">安靜：${quiet()?'開':'關'}</button></div>`;
@@ -1289,7 +1328,7 @@ function bindQuit(){
   const b=document.getElementById('quit'); if(b) b.onclick=()=>{ addTime(); touch(); const done=run.i; run=null; toast={pose:'bye',text:done?'先休息一下，進度已經存好了，下次見！':'下次見！'}; go({name:'home'}); };
   const q=document.getElementById('qtr'); if(q) q.onclick=()=>{ S.settings.quiet=!quiet(); touch(); q.classList.toggle('on',quiet()); q.textContent='安靜：'+(quiet()?'開':'關'); q.setAttribute('aria-pressed',quiet()); };
 }
-function next(){ addTime(); run.i++; touch(); render(); window.scrollTo(0,0); }
+function next(){ addTime(); if(run.mode==='unit' && run.step==='teach') ux(run.unit).tpos=run.i+1; run.i++; touch(); render(); window.scrollTo(0,0); }
 function skipQ(q){ (q.items||[]).forEach(id=>{ if(!S.skipped.includes(id)) S.skipped.push(id); }); next(); }
 function renderRun(){
   if(!run) return go({name:'home'});
@@ -1446,7 +1485,8 @@ function stageRow(s){
 function unitRow(u){
   const open=unitOpen(u.id), x=ux(u.id), stp=unitStep(u.id), pp=practiceProgress(u.id), cur=open&&!x.passed;
   return `<div class="stage ${x.passed?'done':cur?'cur':''} ${open?'':'lock'}"><span class="dot"></span>
-    <div class="grow"><div style="font-weight:800">單元 ${u.no}・${esc(u.name)}</div><div class="small muted">${!open?`單元 ${u.no-1} 過關後開放`:x.passed?`已過關${x.best?`・最高 ${x.best}%`:''}`:`講義 ${u.handout}・${STEP_TXT[stp]}・練習 ${pp.done}/${pp.total}`}</div></div>
+    <div class="grow"><div style="font-weight:800">${unitLabel(u)}・${esc(u.name)}</div><div class="small muted">${!open?`${u.type==='letter'?'字母':'單元'} ${u.no-1} 過關後開放`:x.passed?`已過關${x.best?`・最高 ${x.best}%`:''}`:`${u.handout?`講義 ${u.handout}・`:''}${STEP_TXT[stp]}・練習 ${pp.done}/${pp.total}`}</div></div>
+    ${u.type==='letter'?`<button class="pill" data-map="${u.stage}">地圖</button>`:''}
     ${open?`<button class="pill" data-uteach="${u.id}">教學</button><button class="pill" data-uprac="${u.id}">練習</button>`:''}
     ${open && (stp==='test'||x.passed) ? `<button class="pill ${stp==='test'?'on':''}" data-utest="${u.id}">${x.passed?'再考':'測驗'}</button>`:''}</div>`;
 }
@@ -1454,16 +1494,16 @@ function renderOverview(){
   $app.innerHTML = `<h1>學習地圖</h1>
   <p class="small muted">會話單元跟著上課講義走：每課先教學、再練習，最後測驗。</p>
   <div class="col"><h3 class="muted">會話單元</h3><div class="path">${UNITS.map(unitRow).join('')}</div></div>
-  <div class="col"><h3 class="muted">自主練習・字母（不排入每日）</h3>
-    <button class="btn" id="selfL">練一輪字母（約 5 分鐘）</button>
-    <div class="path">${STAGES.filter(s=>s.line==='L').map(stageRow).join('')}</div></div>
-  <div class="col"><h3 class="muted">自主練習・聲調（暫停中，只保留聽聲調）</h3>
-    <div class="path">${stageRow(SMAP.T1)}</div>
+  <div class="col"><h3 class="muted">字母單元（自己安排，不排入每日）</h3><div class="path">${LUNITS.map(unitRow).join('')}</div></div>
+  <div class="col"><h3 class="muted">聲調${ux('L4').passed?'':'（字母 4 過關後開放規則，現在先練聽）'}</h3>
+    <div class="path">${(ux('L4').passed?STAGES.filter(s=>s.line==='T'):[SMAP.T1]).map(stageRow).join('')}</div>
     <button class="linkbtn" data-go="rules" style="align-self:flex-start">聲調規則表</button></div>`;
+  $app.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:b.dataset.map}); });
+  $app.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>startStageTest(b.dataset.test));
   $app.querySelectorAll('[data-uteach]').forEach(b=>b.onclick=()=>startUnit(b.dataset.uteach,'teach'));
   $app.querySelectorAll('[data-uprac]').forEach(b=>b.onclick=()=>{ const id=b.dataset.uprac; if(!ux(id).taught) return startUnit(id,'teach'); startUnit(id,'practice'); });
   $app.querySelectorAll('[data-utest]').forEach(b=>b.onclick=()=>startUnit(b.dataset.utest,'test'));
-  document.getElementById('selfL').onclick=()=>startSelf('L');
+
   $app.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>startStageTest(b.dataset.test));
   $app.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:b.dataset.map}); });
   $app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go({name:b.dataset.go}));
@@ -1696,7 +1736,7 @@ function renderSpell(q){
 }
 
 /* ---------- 句型練習（字卡排列） ---------- */
-function wordRoman(t){ const w=WMAP[t]; return w?w.r:''; }
+function wordRoman(t){ const w=WMAP[t]; return w?w.r:(PARTS[t]?PARTS[t][0]:''); }
 function wordKnown(t){ const cons=[...t].filter(ch=>CMAP[ch]); return cons.length>0 && cons.every(ch=>lvl('c:'+ch)>=2); }
 function renderDrill(q){
   if(q.heard && quiet() && !q.unlocked && !q.done){
@@ -1706,7 +1746,7 @@ function renderDrill(q){
   if(!q.bank){
     const ans=q.answers[0];
     const topic=(ITEM[q.items[0]]||{stage:'C1'}).stage;
-    const distract = shuffle(VOCAB.filter(w=>w.stage===topic && !ans.includes(w.th))).slice(0,2).map(w=>w.th);
+    const distract = q.distract ? q.distract : shuffle(VOCAB.filter(w=>w.stage===topic && !ans.includes(w.th))).slice(0,2).map(w=>w.th);
     q.bank = shuffle(ans.concat(distract)).map((t,i)=>({t,i,used:false})); q.sel=[];
   }
   const tile = (b,where) => romanFirst()
@@ -1810,9 +1850,28 @@ const UNITS = [
    {who:'A',toks:['เอา','ชาเย็น','ครับ'],zh:'我要泰式冰奶茶'},{who:'B',toks:[['ได้','dâai','好的'],'ครับ'],zh:'好的'},
    {who:'A',toks:['ห้องน้ำ','อยู่','ที่','ไหน','ครับ'],zh:'廁所在哪裡？'},{who:'B',toks:['อยู่',['ตรงนั้น','dtrong-nán','那邊'],'ครับ'],zh:'在那邊'},
    {who:'A',toks:['ขอบคุณ','ครับ'],zh:'謝謝'}
+  ]},
+ {id:'U5',no:5,name:'點菜',handout:'1.8',stages:['C7','W4'],topics:['C7'],
+  roots:[{title:'菜名＝肉＋做法＋口味',note:W_RULE.W4,stage:'W4'}],
+  goal:'在餐廳問「這是什麼」、點菜、問對方要什麼，以及「你吃過…嗎」。',
+  patterns:[
+   {toks:['นี่','อะไร'],gloss:['這','什麼'],zh:'這是什麼？',why:'疑問詞放在答案的位置：นี่<b>ผัดไทย</b>（這是泰式炒河粉）→ นี่<b>อะไร</b>？不需要「是」。'},
+   {toks:['มี','ผัดไทย','ไหม'],gloss:['有','泰式炒河粉','嗎'],zh:'有泰式炒河粉嗎？',why:'單元 4 的句型直接換成菜名。<b>เอา…ไหม</b> 就是「要…嗎？」。'},
+   {toks:['ผม','เอา','ผัดไทย','แล้ว','คุณ','ล่ะ'],gloss:['我','要','泰式炒河粉','那','你','呢'],zh:'我要泰式炒河粉，那你呢？',why:'<b>แล้ว</b>（那）＋<b>คุณ</b>（你）＋<b>ล่ะ</b>（呢），把問題丟回給對方。女生把 ผม 換成 <b>ฉัน</b>（chǎn）。'},
+   {toks:['เคย','กิน','ส้มตำ','ไหม'],gloss:['曾經','吃','涼拌青木瓜絲','嗎'],zh:'你吃過涼拌青木瓜絲嗎？',why:'<b>เคย</b>（曾經）放在動詞前面，就是「V 過」。回答直接重複：<b>เคย</b>（吃過）／<b>ไม่เคย</b>（沒吃過）。'}
+  ],
+  dialog:[
+   {who:'A',toks:['นี่','อะไร','ครับ'],zh:'這是什麼？'},{who:'B',toks:['ผัดไทย','ครับ'],zh:'泰式炒河粉'},
+   {who:'A',toks:['อร่อย','ไหม','ครับ'],zh:'好吃嗎？'},{who:'B',toks:['อร่อย','มาก','ครับ','เคย','กิน','ไหม','ครับ'],zh:'很好吃。你吃過嗎？'},
+   {who:'A',toks:['ไม่','เคย','ครับ','ผม','เอา','ผัดไทย','แล้ว','คุณ','ล่ะ'],zh:'沒吃過。我要泰式炒河粉，那你呢？'},
+   {who:'B',toks:['ผม','เอา',['ไก่ผัดกะเพรา','gài-pàt-gà-prao','打拋雞'],'ครับ'],zh:'我要打拋雞'}
   ]}
 ];
-const UMAP = Object.fromEntries(UNITS.map(u=>[u.id,u]));
+// 字母單元：沒有字母課講義，照 App 原本的順序
+const LUNITS = ['S1','S2','S3','S4','S5','S6','S7'].map((sid,i)=>({id:'L'+(i+1),no:i+1,type:'letter',name:SMAP[sid].name,stage:sid,stages:[sid],topics:[],roots:[],patterns:[],dialog:[],goal:SMAP[sid].desc}));
+const UMAP = Object.fromEntries(UNITS.concat(LUNITS).map(u=>[u.id,u]));
+const unitList = uid => UMAP[uid].type==='letter'?LUNITS:UNITS;
+const unitLabel = u => u.type==='letter'?`字母 ${u.no}`:`單元 ${u.no}`;
 function unitItems(uid){
   const u=UMAP[uid]; const ids=[];
   u.stages.forEach(sid=>stageItems(sid).forEach(id=>{ if(ITEM[id] && ITEM[id].stage!=='X' && ITEM[id].th!=='Alvis') ids.push(id); }));
@@ -1820,14 +1879,15 @@ function unitItems(uid){
   return ids.filter(id=>!(ITEM[id].kind==='k' && words.has(ITEM[id].th)));
 }
 function ux(uid){ S.units=S.units||{}; return S.units[uid] || (S.units[uid]={taught:false,ok:{},drillOk:0,passed:false,best:0}); }
-function unitOpen(uid){ const i=UNITS.findIndex(u=>u.id===uid); return i===0 || ux(UNITS[i-1].id).passed || ux(uid).passed; }
+function unitOpen(uid){ const L=unitList(uid), i=L.findIndex(u=>u.id===uid); return i===0 || ux(L[i-1].id).passed || ux(uid).passed; }
 function itemDone(uid,id){ return (ux(uid).ok[id]||0)>=2 || lvl(id)>=2; }
 function practiceProgress(uid){ const ids=unitItems(uid); return {done:ids.filter(id=>itemDone(uid,id)).length,total:ids.length,drill:Math.min(4,ux(uid).drillOk||0)}; }
-function practiceDone(uid){ const p=practiceProgress(uid); return p.done===p.total && p.drill>=4; }
+function practiceDone(uid){ const p=practiceProgress(uid); return p.done===p.total && (UMAP[uid].type==='letter' || p.drill>=4); }
 function unitStep(uid){ const u=ux(uid); if(!u.taught) return 'teach'; if(u.passed) return 'done'; return practiceDone(uid)?'test':'practice'; }
 function currentUnit(){ return UNITS.find(u=>unitOpen(u.id) && !ux(u.id).passed) || null; }
+function curLetterUnit(){ const u=LUNITS.find(u=>unitOpen(u.id) && !ux(u.id).passed); if(!u) return null; const x=ux(u.id); return (x.taught||x.tpos||Object.keys(x.ok).length)?u:null; }
 function migrateUnits(){
-  UNITS.forEach(u=>{ const x=ux(u.id); if(x.migrated) return;
+  UNITS.concat(LUNITS).forEach(u=>{ const x=ux(u.id); if(x.migrated) return;
     if(u.stages.every(sid=>stagePassed(sid))) x.passed=true;
     if(unitItems(u.id).every(isIntro)) x.taught=true;
     x.migrated=true; });
@@ -1879,15 +1939,24 @@ function qReply(uid){
     opts:shuffle([b].concat(wrong)).map(l=>({key:sentTh(l.toks),html:rBlock(sentTh(l.toks),sentR(l.toks),18)})),ans:sentTh(b.toks),after:sentSay(b.toks),
     explain:`對方：${esc(a.zh)}<br>回答：${rBlock(sentTh(b.toks),sentR(b.toks),18)}　<b>${esc(b.zh)}</b>`};
 }
+function qDish(k){
+  const others = shuffle(Object.keys(PARTS).filter(p=>!k.parts.includes(p) && COMPS.some(c=>c.stage==='W4' && c.parts.includes(p)))).slice(0,2);
+  const ex = pick(COMPS.filter(c=>c.stage==='W4' && c.th!==k.th && c.parts.length===k.parts.length && c.g===k.g)) || pick(COMPS.filter(c=>c.stage==='W4' && c.th!==k.th));
+  return {qt:'build',kind:'drill',dtype:'dish',instr:'組菜名：照順序排出 主角＋做法＋口味',model:ex.parts,cue:k.zh,answers:[k.parts],items:[k.id],cat:'order',distract:others};
+}
 function unitItemQ(id,uid,forTest){
   const it=ITEM[id];
+  if(UMAP[uid].type==='letter') return questionFor(id, forTest?{}:{noReason:Math.random()<0.4});
+  if(it.kind==='k' && it.stage==='W4' && it.parts.length>=2 && Math.random()<0.35) return qDish(it);
   if(it.kind==='k'){ const g=[()=>qkDecomp(it),()=>qkMeaning(it),()=>qkBuild(it),()=>qListenMeaning(it,uid),()=>qkContrast(it)]; let q=null; for(let n=0;n<6&&!q;n++) q=pick(g)(); return q||qkMeaning(it); }
   const g=[()=>qListenMeaning(it,uid),()=>qZhToRoman(it,uid)];
   if(!forTest && Math.random()<0.2) return qSayItem(it);
   return pick(g)();
 }
 function buildTeach(uid){
-  const u=UMAP[uid], steps=[{kind:'teach',t:'goal',unit:uid}];
+  const u=UMAP[uid];
+  if(u.type==='letter') return [{kind:'teach',t:'lgoal',unit:uid},{kind:'map',stage:u.stage}].concat(unitItems(uid).map(id=>({kind:'intro',id})));
+  const steps=[{kind:'teach',t:'goal',unit:uid}];
   const words = unitItems(uid).filter(id=>ITEM[id].kind==='w');
   for(let i=0;i<words.length;i+=5) steps.push({kind:'teach',t:'words',unit:uid,ids:words.slice(i,i+5),part:Math.floor(i/5)+1,parts:Math.ceil(words.length/5)});
   u.roots.forEach(r=>steps.push({kind:'teach',t:'root',unit:uid,root:r}));
@@ -1899,8 +1968,9 @@ function buildTeach(uid){
 function buildUnitPractice(uid){
   const ids = unitItems(uid), x=ux(uid);
   const order = shuffle(ids).sort((a,b)=>((x.ok[a]||0)+(lvl(a)>=2?2:0))-((x.ok[b]||0)+(lvl(b)>=2?2:0)));
-  const steps = order.slice(0,6).map(id=>unitItemQ(id,uid,false)).filter(Boolean);
   const u=UMAP[uid];
+  if(u.type==='letter') return order.slice(0,10).map(id=>unitItemQ(id,uid,false)).filter(Boolean);
+  const steps = order.slice(0,6).map(id=>unitItemQ(id,uid,false)).filter(Boolean);
   for(let i=0;i<2;i++){ const q=genDrill(pick(u.topics)); if(q) steps.push(q); }
   steps.push(qReply(uid));
   const s = Math.random()<0.5 ? pick(u.patterns) : pick(u.dialog);
@@ -1909,6 +1979,7 @@ function buildUnitPractice(uid){
 }
 function buildUnitTest(uid){
   const ids=shuffle(unitItems(uid)), u=UMAP[uid], steps=[];
+  if(u.type==='letter'){ for(let i=0;i<15;i++){ const q=unitItemQ(ids[i%ids.length],uid,true); if(q) steps.push(q); } return shuffle(steps); }
   for(let i=0;i<9;i++) steps.push(unitItemQ(ids[i%ids.length],uid,true));
   for(let i=0;i<4;i++){ const q=genDrill(u.topics[i%u.topics.length]); if(q) steps.push(q); }
   steps.push(qReply(uid)); steps.push(qReply(uid));
@@ -1930,8 +2001,9 @@ function startReview(){
 function reviewCount(){ const tp=testPlan(); return Math.min(8,tp.A.length+tp.B.length+tp.sk.length); }
 
 /* ---------- 本課字母：從這課的字挑 1–2 個 ---------- */
-function firstCons(th){ return [...th].find(ch=>CMAP[ch]); }
+function firstCons(th){ return [...(th||'')].find(ch=>CMAP[ch]); }
 function unitLetters(uid){
+  if(UMAP[uid].type==='letter') return [];
   const cnt={};
   unitItems(uid).forEach(id=>{ const ch=firstCons(ITEM[id].th); if(ch && CMAP[ch].freq) cnt[ch]=(cnt[ch]||0)+1; });
   return Object.entries(cnt).sort((a,b)=>(lvl('c:'+a[0])>=2)-(lvl('c:'+b[0])>=2) || b[1]-a[1]).slice(0,2).map(e=>CMAP[e[0]]);
@@ -1953,6 +2025,12 @@ function renderTeach(q){
     html = `<div class="card" style="align-items:center;text-align:center">${mogu('read',120)}<span class="small muted">單元 ${u.no}・講義 ${u.handout}</span><h1>${esc(u.name)}</h1>
       <p><b>學完你會說：</b>${esc(u.goal)}</p></div>
       <div class="card"><h3>這課的三步</h3><p class="small">① 教學：一頁一個重點，不計分<br>② 練習：答錯也沒關係，每個字答對 2 次就能考試<br>③ 測驗：15 題，答對 80% 過關</p></div>`;
+    btn='開始';
+  }
+  if(q.t==='lgoal'){
+    html = `<div class="card" style="align-items:center;text-align:center">${mogu('read',120)}<span class="small muted">字母單元 ${u.no}</span><h1>${esc(u.name)}</h1><p>${esc(u.goal)}</p></div>
+      <div class="card"><p>${MAP_NOTE[u.stage]}</p></div>
+      <div class="card"><h3>這課的三步</h3><p class="small">① 教學：先看字母地圖，再一個一個認識（可以用手指描寫）<br>② 練習：答錯也沒關係，每個字母答對 2 次就能考試<br>③ 測驗：15 題，答對 80% 過關</p></div>`;
     btn='開始';
   }
   if(q.t==='words'){
@@ -2112,24 +2190,25 @@ function renderDone(){
   let actions = '';
   if(run.mode==='unit'){
     const u=UMAP[run.unit], x=ux(run.unit), pp=practiceProgress(run.unit);
-    if(run.step==='teach'){ title='教學完成'; pose='study';
-      body=`接下來做練習：每個字答對 2 次、句型練習 4 次，就能參加測驗。`;
+    if(run.step==='teach'){ title='教學完成'; pose='study'; x.taught=true; x.tpos=0;
+      body = u.type==='letter' ? '接下來做練習：每個字母答對 2 次，就能參加測驗。' : `接下來做練習：每個字答對 2 次、句型練習 4 次，就能參加測驗。`;
       actions=`<button class="btn primary" id="again" data-step="practice">開始練習</button>`; }
     if(run.step==='practice'){ d.rounds++;
       const ready=practiceDone(run.unit);
       title = ready?'可以考試了！':'練習完成一輪'; pose = ready?'cheer':'study';
-      body = `這輪答對 ${run.right} / ${run.total}（${pct}%）<div style="margin-top:10px">${meter(pp.done,pp.total)}</div><p class="small muted">練習進度 ${pp.done} / ${pp.total} 項・句型 ${pp.drill} / 4</p>`;
+      body = `這輪答對 ${run.right} / ${run.total}（${pct}%）<div style="margin-top:10px">${meter(pp.done,pp.total)}</div><p class="small muted">練習進度 ${pp.done} / ${pp.total} 項${u.type==='letter'?'':`・句型 ${pp.drill} / 4`}</p>`;
       actions = ready ? `<button class="btn primary" id="again" data-step="test">開始測驗（15 題）</button><button class="btn" id="again2" data-step="practice">再練一輪</button>`
                       : `<button class="btn primary" id="again" data-step="practice">再練一輪</button>`; }
     if(run.step==='test'){
       const pass=pct>=80; x.best=Math.max(x.best||0,pct);
       if(pass) x.passed=true;
-      const nx = UNITS[UNITS.indexOf(u)+1];
-      title = pass?`單元 ${u.no} 過關！`:`單元 ${u.no} 還差一點`; pose = pass?'cheer':'think';
+      const L = unitList(u.id), nx = L[L.indexOf(u)+1];
+      if(pass && u.type==='letter') sx(u.stage).passed=true;
+      title = pass?`${unitLabel(u)} 過關！`:`${unitLabel(u)} 還差一點`; pose = pass?'cheer':'think';
       body = `答對 ${run.right} / ${run.total}（${pct}%）。過關標準 80%。`;
-      extra = pass ? `<div class="note">${nx?`已開放「單元 ${nx.no}・${nx.name}」。`:'目前的單元都過關了！上完下一堂課，把講義傳給 Claude。'}</div>`
+      extra = pass ? `<div class="note">${nx?`已開放「${unitLabel(nx)}・${nx.name}」。`:u.type==='letter'?'字母單元全部過關了！':'目前的單元都過關了！上完下一堂課，把講義傳給 Claude。'}</div>`
                    : '<div class="note">答錯的題目已收進錯題本。再練一輪，隨時可以重考，題目會重新組合。</div>';
-      actions = pass ? (nx?`<button class="btn primary" id="again" data-unit="${nx.id}" data-step="teach">開始單元 ${nx.no}</button>`:'')
+      actions = pass ? (nx?`<button class="btn primary" id="again" data-unit="${nx.id}" data-step="teach">開始${unitLabel(nx)}</button>`:'')
                      : `<button class="btn primary" id="again" data-step="practice">再練一輪</button>`; }
   }
   if(run.mode==='book'){ title='錯題練習完成'; pose='salute'; body=`答對 ${run.right} / ${run.total}（${pct}%）`; extra='<p class="small muted">答對的已經移到「已經克服」；之後再答錯會自動回來。</p>'; }
