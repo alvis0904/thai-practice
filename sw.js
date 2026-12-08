@@ -1,5 +1,5 @@
 // 離線快取。每次發布新版請把 VERSION 加一。
-const VERSION = 'thai-v1.4.0';
+const VERSION = 'thai-v2.0.0';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'

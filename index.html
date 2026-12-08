@@ -166,6 +166,27 @@ details.card summary{font-weight:800;cursor:pointer}
 .cover-en{font-size:15px;font-weight:800;letter-spacing:3px;color:var(--accent);text-transform:uppercase}
 .cover-start{min-height:72px;font-size:24px;letter-spacing:4px;border-radius:24px}
 .readycard{flex-direction:row;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--fg)}
+/* v2.0 拼音為主 */
+.rb{display:inline-flex;flex-direction:column;align-items:inherit;gap:0;line-height:1.25}
+.rr{font-weight:800;letter-spacing:.2px}
+.rt{font-size:14px;color:var(--muted);font-weight:500}
+.opt .rb{align-items:center}
+.tile .tr{font-size:18px;font-weight:800;line-height:1.3}
+.tile .s.th{font-size:13px}
+.gloss{display:flex;flex-wrap:wrap;gap:8px}
+.gloss .g{display:flex;flex-direction:column;align-items:center;border:2px solid var(--ink);border-radius:14px;background:var(--surface);padding:6px 10px;min-width:56px}
+.gloss .g .rr{font-size:17px}
+.guess{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid var(--ink);border-radius:16px;background:var(--surface);padding:10px 12px;font:inherit;color:var(--fg)}
+.guess .ans{display:none;color:var(--ok);font-size:17px}
+.guess.show .ans{display:block}
+.line{display:flex;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:18px;padding:8px 10px;background:var(--surface)}
+.line.b{background:var(--soft);margin-left:18px}
+.line.a{margin-right:18px}
+.who{font-size:12px;font-weight:900;color:var(--muted);flex:none;width:30px;text-align:center}
+.stepchips{display:flex;gap:6px;flex-wrap:wrap}
+.stepchip{font-size:13px;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:3px 10px;color:var(--muted);background:var(--surface)}
+.stepchip.now{background:var(--accent);color:#2B1810}
+.stepchip.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
 
 </style>
 </head>
@@ -174,7 +195,7 @@ details.card summary{font-weight:800;cursor:pointer}
 
 <script>
 'use strict';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '2.0.0';
 /* =========================================================
    1. 泰文資料
    ========================================================= */
@@ -568,7 +589,7 @@ function itemSound(it){
 /* =========================================================
    4. 進度保存（手機本機＋匯出備份）
    ========================================================= */
-const S0 = () => ({v:4,items:{},stages:{},days:{},errors:[],skipped:[],settings:{rate:0.8,night:'auto',quiet:false,roman:'auto',size:'m'},onboarded:false});
+const S0 = () => ({v:5,items:{},stages:{},units:{},days:{},errors:[],skipped:[],settings:{rate:0.8,night:'auto',quiet:false,roman:'roman',size:'m'},onboarded:false});
 function normalize(x){
   if(!x || typeof x!=='object') return S0();
   const s = Object.assign(S0(), JSON.parse(JSON.stringify(x)));
@@ -587,8 +608,11 @@ function normalize(x){
     ['S1','S2','S3','S4','S5','S6'].forEach(k=>{ if(s.stages[k]) s.stages[k].mapSeen=false; });
     delete s.items['r:tone'];
   }
-  s.v = 4;
-  s.settings = Object.assign({rate:0.8,night:'auto',quiet:false,roman:'auto',size:'m'}, s.settings||{});
+  if((x.v||1)<5 && s.settings){ s.settings.roman='roman'; }   // v2.0：以拼音為主
+  s.v = 5;
+  s.settings = Object.assign({rate:0.8,night:'auto',quiet:false,roman:'roman',size:'m'}, s.settings||{});
+  if(s.settings.roman!=='auto') s.settings.roman='roman';
+  s.units = s.units||{};
   s.skipped = Array.isArray(s.skipped)?s.skipped.filter(id=>id!=='r:tone'):[];
   return s;
 }
@@ -604,7 +628,7 @@ function exportProgress(){
 }
 function importProgress(obj){
   if(!obj || typeof obj!=='object' || !obj.items) throw new Error('bad');
-  S = normalize(obj); S.onboarded = true; S.freshStart = dayKey(); touch();
+  S = normalize(obj); S.onboarded = true; S.freshStart = dayKey(); migrateUnits(); touch();
 }
 async function fetchSeed(){ try{ const r = await fetch('progress-seed.json',{cache:'no-store'}); if(!r.ok) return null; return await r.json(); }catch(e){ return null; } }
 function touch(){ S.updatedAt = Date.now(); save(); }
@@ -638,11 +662,11 @@ function record(id,ok,qtype,cat){
     else if(s.l===2 && s.lastOk && diffDays(s.lastOk,today)>=7 && ['reason','listen','pair','drill','sign','spell','final','build','contrast'].includes(qtype)) s.l=3;
     if(s.due===null || s.due<=today){ s.step=Math.min(s.step+1,INTERVAL.length); }
     s.due = addDays(today, INTERVAL[Math.max(0,s.step-1)]);
-    s.lastOk = today;
+    s.lastOk = today; s.lastOkT = Date.now();
   } else {
     s.wrong++; s.l=Math.max(s.l>0?1:0,s.l-1); s.step=0; s.due=today;
     if(run && run.phase==='test' && !d.testWrong.includes(id)) d.testWrong.push(id);
-    if(cat){ S.errors.push({d:today,cat,id}); if(S.errors.length>400) S.errors=S.errors.slice(-400); }
+    if(cat){ S.errors.push({d:today,t:Date.now(),cat,id}); if(S.errors.length>400) S.errors=S.errors.slice(-400); }
   }
 }
 function activeDay(k){ const d=S.days[k]; return !!d && ((d.night||0)>=60 || d.testDone); }
@@ -835,16 +859,16 @@ function qVocabListen(w){
 
 /* ---------- 組字線題型 ---------- */
 // 拼音顯示：自動（認得所有子音就淡出，點一下可看）／永遠顯示／隱藏
-function romanMode(){ return S.settings.roman||'auto'; }
+function romanMode(){ return S.settings.roman==='auto'?'auto':'roman'; }
 function romanSpan(th,r,cls){
   const m=romanMode(); if(!r) return '';
-  const hide = m==='hide' || (m==='auto' && wordKnown(th));
+  const hide = m==='auto' && wordKnown(th);
   return `<span class="${cls||''} ${hide?'hide-roman':''}">${esc(r)}</span>`;
 }
 function partsLine(k){ return k.parts.map(p=>`<span class="th">${p}</span> ${PARTS[p][1]}`).join(' ＋ '); }
 function kPool(k,n){ const same=shuffle(COMPS.filter(x=>x.stage===k.stage && x.th!==k.th)); const other=shuffle(COMPS.filter(x=>x.stage!==k.stage)); return same.concat(other).slice(0,n); }
 function kExplain(k){ return `<span class="th" style="font-size:22px">${k.th}</span> ${esc(k.r)}：<b>${esc(k.zh)}</b><br>${partsLine(k)}<br><span class="small muted">${esc(k.g)}</span>`; }
-function kBig(k){ return `<div class="card" style="align-items:center;gap:4px"><div class="mid-big">${k.th}</div>${romanSpan(k.th,k.r,'small muted')}</div>`; }
+function kBig(k){ return romanFirst() ? `<div class="card" style="align-items:center;gap:4px">${rBlock(k.th,k.r,32)}</div>` : `<div class="card" style="align-items:center;gap:4px"><div class="mid-big">${k.th}</div>${romanSpan(k.th,k.r,'small muted')}</div>`; }
 function qkDecomp(k){
   const opts = uniqBy([k].concat(kPool(k,6)),x=>x.lit).slice(0,4);
   return {qt:'decomp',items:[k.id],cat:'compound',prompt:'拆開看：這個詞由哪些零件組成？',big:kBig(k),audio:k.th,one:true,
@@ -1018,7 +1042,7 @@ function testPlan(){
   return {A,B,sk,ln};
 }
 const hasContent = line => !!currentStage(line) || newQueue(line).length>0;
-function buildNight(kind){
+function buildNight(kind,forceLine){
   const d=dayRec(), steps=[];
   const addQ=(id,o)=>{ const q=questionFor(id,o); if(q) steps.push(q); };
   if(kind==='relearn'){
@@ -1032,7 +1056,7 @@ function buildNight(kind){
     if(!ids.length) ids = shuffle(learnedIds(it=>['c','v','w','f','k'].includes(it.kind))).slice(0,8);
     return ids.length?[{kind:'recall',ids:ids.slice(0,12)}]:[];
   }
-  if(reviewOnlyTonight()){
+  if(!forceLine && reviewOnlyTonight()){
     let ids = dueIds(); if(ids.length<8) ids = ids.concat(shuffle(learnedIds().filter(i=>!ids.includes(i))).sort((a,b)=>lvl(a)-lvl(b)));
     shuffle(ids.slice(0,10)).forEach(id=>addQ(id));
     return steps;
@@ -1040,7 +1064,7 @@ function buildNight(kind){
   // 新內容：字母、聲調、會話三條線輪流
   const lines = ['L','T','C','W'].filter(hasContent);
   if(!lines.length){ dueIds().slice(0,10).forEach(id=>addQ(id)); return steps; }
-  const line = lines[d.rounds % lines.length];
+  const line = forceLine && hasContent(forceLine) ? forceLine : lines[d.rounds % lines.length];
   const q0 = newQueue(line);
   const sid0 = q0.length ? ITEM[q0[0]].stage : (currentStage(line)||{}).id;
   const k0 = q0.length ? ITEM[q0[0]].kind : '';
@@ -1062,7 +1086,7 @@ function buildNight(kind){
 function buildDayTest(){
   const {A,B,sk} = testPlan();
   const nB = Math.min(B.length, Math.max(4, 12-A.length-sk.length));
-  const ids = sk.slice(0,3).concat(A.slice(0,12-Math.min(nB,4)-Math.min(sk.length,3)), shuffle(B).slice(0,nB)).slice(0,12);
+  const ids = sk.slice(0,3).concat(A.slice(0,12-Math.min(nB,4)-Math.min(sk.length,3)), shuffle(B).slice(0,nB)).slice(0,8);
   const steps=[]; shuffle(ids).forEach(id=>{ const q=questionFor(id); if(q) steps.push(q); });
   return steps;
 }
@@ -1142,29 +1166,23 @@ function backupNote(){
 function renderHome(){
   if(!S.onboarded) return go({name:'welcome'});
   const d=dayRec(), wk=weakest(), now=new Date(), wd='日一二三四五六'[now.getDay()];
-  const nightMin = Math.round((d.night||0)/60), ns=nightStep();
-  const tp = testPlan(), testN = Math.min(12, tp.A.length+tp.B.length+tp.sk.length);
-  const nightCard = `<div class="card">
-    <div class="row between"><h2>今晚學習</h2><span class="small muted">${nightMin} / 30 分</span></div>${meter(nightMin,30)}
-    <div class="small col" style="gap:2px">
-      <div class="row between"><span>錯題重學</span><span class="muted">${d.testWrong.length?(d.relearnDone?'完成':`${Math.min(6,d.testWrong.length)} 題`):'今天沒有錯題'}</span></div>
-      <div class="row between"><span>${reviewOnlyTonight()?'複習（昨晚沒學，今晚不加新內容）':'新內容'}</span><span class="muted">今晚新學 ${d.newIds.length} 項</span></div>
-      <div class="row between"><span>睡前回想</span><span class="muted">${d.recallDone?'完成':'未做'}</span></div>
-    </div>
-    <button class="btn ${isEvening()?'primary':''}" id="night">${ns.label}</button>
-    ${d.newIds.length && !d.recallDone && ns.k!=='recall' ? '<button class="linkbtn" id="recall" style="align-self:flex-start">直接做睡前回想</button>':''}
-  </div>`;
-  let testBody;
-  if(d.testDone && !testN) testBody = `<p>今天考試完成：答對 ${d.testRight} / ${d.testTotal}。${d.testWrong.length?`答錯的 ${d.testWrong.length} 項今晚重學。`:''}</p>`;
-  else if(testN) testBody = `<p>${d.testDone?`已考過一輪（答對 ${d.testRight} / ${d.testTotal}），還有 ${testN} 項可以再考。`:`今天要考 ${testN} 項：昨晚的內容 ${Math.min(tp.A.length,12)}・到期複習 ${tp.B.length}${tp.sk.length?`・補考 ${tp.sk.length}`:''}`}</p>
-      <button class="btn ${isEvening()?'':'primary'}" id="test">${d.testDone?'再考一輪':'開始考試（約 15 分鐘）'}</button>`;
-  else testBody = `<p class="muted">今晚學完，明天早上或中午就有考試。考試要隔一晚才開放，讓記憶先在睡眠中整理。</p>`;
-  const testCard = `<div class="card"><div class="row between"><h2>今天考試</h2><button class="pill ${quiet()?'on':''}" id="qt" aria-pressed="${quiet()}">安靜模式：${quiet()?'開':'關'}</button></div>${testBody}</div>`;
-  const ro = reviewOnlyTonight();
-  const pose = isEvening() ? (ro?'tired':(d.recallDone?'night':'study')) : (testN&&!d.testDone?'morning':'thanks');
+  const nightMin = Math.round((d.night||0)/60), n=reviewCount(), cu=currentUnit();
+  const stp = cu?unitStep(cu.id):null, pp = cu?practiceProgress(cu.id):null;
+  const chip = (k,lbl,state) => `<span class="stepchip ${state}">${state==='ok'?'✓ ':''}${lbl}</span>`;
+  const unitCard = cu ? `<div class="card">
+    <div class="row between"><span class="small muted">單元 ${cu.no}・講義 ${cu.handout}</span><span class="small muted">今晚 ${nightMin} / 30 分</span></div>
+    <h2>${esc(cu.name)}</h2><p class="small">${esc(cu.goal)}</p>
+    <div class="stepchips">${chip('teach','教學',ux(cu.id).taught?'ok':stp==='teach'?'now':'')}${chip('practice',`練習 ${pp.done}/${pp.total}`,practiceDone(cu.id)?'ok':stp==='practice'?'now':'')}${chip('test','測驗',stp==='test'?'now':'')}</div>
+    ${meter(pp.done,pp.total)}
+    <button class="btn primary" id="unitgo">${stp==='teach'?(ux(cu.id).tpos?`繼續教學（第 ${ux(cu.id).tpos+1} 頁）`:'開始教學（約 10 分鐘）'):stp==='practice'?'練習一輪（10 題）':'開始測驗（15 題）'}</button>
+    ${ux(cu.id).taught?`<div class="row" style="gap:16px;flex-wrap:wrap">${stp==='test'?'<button class="linkbtn" id="unitpr">再練一輪</button>':''}<button class="linkbtn" id="unitre">重看教學</button></div>`:''}
+  </div>` : `<div class="card" style="align-items:center;text-align:center">${mogu('cheer',96)}<h2>目前的單元都過關了</h2><p class="small muted">上完下一堂課，把講義傳給 Claude，就會變成下一個單元。</p></div>`;
+  const reviewCard = `<div class="card"><div class="row between"><h2>早上複習</h2><button class="pill ${quiet()?'on':''}" id="qt" aria-pressed="${quiet()}">安靜模式：${quiet()?'開':'關'}</button></div>
+    ${d.testDone?`<p>今天複習完成：答對 ${d.testRight} / ${d.testTotal}。</p>`:n?`<p>昨晚學的＋到期複習，共 ${n} 題，約 5 分鐘。</p><button class="btn" id="test">開始複習</button>`:'<p class="muted small">今晚學完，明天早上就有複習。隔一晚再考，記得比較牢。</p>'}</div>`;
+  const pose = isEvening() ? (d.recallDone?'night':'study') : (n&&!d.testDone?'morning':'thanks');
   const bubble = isEvening()
-    ? (d.recallDone?'今晚完成了，晚安！明天見。':ro?'昨晚沒學，今晚我們只複習，不加新的。':`今晚學 30 分鐘，${nightMin?`已經 ${nightMin} 分了`:'一段 5 分鐘就好'}。`)
-    : (testN&&!d.testDone?`早安！今天要考 ${testN} 項，約 15 分鐘。`:d.testDone?`考完了！答對 ${d.testRight} / ${d.testTotal}。`:'今天沒有考試，晚上見！');
+    ? (cu?`今晚繼續單元 ${cu.no}：${STEP_TXT[stp]}。${nightMin?`已經 ${nightMin} 分了！`:'一輪 5 分鐘就好。'}`:'今晚複習一下就好。')
+    : (n&&!d.testDone?`早安！先花 5 分鐘複習 ${n} 題。`:d.testDone?`複習完成！答對 ${d.testRight} / ${d.testTotal}。`:'今天沒有複習，晚上見！');
   const toastHtml = toast ? `<div class="toast" role="status">${mogu(toast.pose,56)}<span>${toast.text}</span></div>` : '';
   $app.innerHTML = `${toastHtml}
   <div class="hero">
@@ -1174,16 +1192,15 @@ function renderHome(){
       <div class="bubble">${bubble}</div>
     </div>
   </div>
-  ${isEvening()? nightCard+testCard : testCard+nightCard}
+  ${isEvening()? unitCard+reviewCard : reviewCard+unitCard}
   ${wk?`<div class="note">本週最常錯：<b>${wk.cat}</b>（${wk.n} 次）<span class="th"> ${wk.ids.map(esc).join('　')}</span></div>`:''}
-  ${readyStages().map(s=>`<button class="card readycard" data-test="${s.id}">${mogu('cheer',56)}<span class="grow" style="text-align:left"><b>「${s.name}」可以考了</b><br><span class="small muted">${LINES[s.line]}・階段考 20 題，80% 過關</span></span><span aria-hidden="true" style="font-size:22px;font-weight:900">→</span></button>`).join('')}
   ${backupDue()?backupNote():''}`;
   if(toast){ const t0=toast; setTimeout(()=>{ if(toast===t0){ toast=null; const el=$app.querySelector('.toast'); if(el) el.remove(); } },3500); }
-  document.getElementById('night').onclick=()=>startNight(ns.k);
-  const rc=document.getElementById('recall'); if(rc) rc.onclick=()=>startNight('recall');
-  const tb=document.getElementById('test'); if(tb) tb.onclick=startDayTest;
+  const ug=document.getElementById('unitgo'); if(ug) ug.onclick=()=>startUnit(cu.id,stp);
+  const up=document.getElementById('unitpr'); if(up) up.onclick=()=>startUnit(cu.id,'practice');
+  const ur=document.getElementById('unitre'); if(ur) ur.onclick=()=>startUnit(cu.id,'teach');
+  const tb=document.getElementById('test'); if(tb) tb.onclick=startReview;
   document.getElementById('qt').onclick=()=>{ S.settings.quiet=!quiet(); touch(); render(); };
-  $app.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>startStageTest(b.dataset.test));
 }
 function readyStages(){ return STAGES.filter(s=>stageOpen(s.id) && !stagePassed(s.id) && testReady(s.id)); }
 function backupDue(){ const lb=S.lastBackup; return !storageOk || !lb || diffDays(lb,dayKey())>=7; }
@@ -1191,11 +1208,12 @@ function backupDue(){ const lb=S.lastBackup; return !storageOk || !lb || diffDay
 /* ---------- 封面：每次打開 App ---------- */
 function nextAction(){
   if(!S.onboarded) return {sub:'第一次使用：先決定從哪裡開始',fn:()=>go({name:'welcome'})};
-  const d=dayRec(), tp=testPlan(), testN=Math.min(12,tp.A.length+tp.B.length+tp.sk.length);
-  if(testN && !d.testDone) return {sub:`今天考試 ${testN} 項・約 15 分鐘`,fn:startDayTest};
-  const ns=nightStep();
-  if(isEvening() || !bookIds().length) return {sub:ns.label,fn:()=>startNight(ns.k)};
-  return {sub:`今天考完了，練一下錯題本（${Math.min(10,bookIds().length)} 題）`,fn:startBook};
+  const d=dayRec(), n=reviewCount(), cu=currentUnit();
+  if(n && !d.testDone && !isEvening()) return {sub:`早上複習 ${n} 題・約 5 分鐘`,fn:startReview};
+  if(cu){ const stp=unitStep(cu.id); return {sub:`單元 ${cu.no}「${cu.name}」・${STEP_TXT[stp]}${stp==='practice'?`（${practiceProgress(cu.id).done} / ${practiceProgress(cu.id).total}）`:''}`,fn:()=>startUnit(cu.id,stp)}; }
+  if(n && !d.testDone) return {sub:`複習 ${n} 題・約 5 分鐘`,fn:startReview};
+  if(bookIds().length) return {sub:`練錯題本 ${Math.min(10,bookIds().length)} 題`,fn:startBook};
+  return {sub:'所有單元都過關了：複習一輪，等下一份講義',fn:()=>startUnit(UNITS[UNITS.length-1].id,'practice')};
 }
 function renderCover(){
   const na = nextAction();
@@ -1203,13 +1221,13 @@ function renderCover(){
     <div class="spacer"></div>
     ${mogu(isEvening()?'study':'morning',220,'cover-mogu')}
     <div class="col" style="gap:4px;align-items:center;text-align:center">
-      <h1 class="cover-title">跟摸咕一起學泰文</h1>
+      <h1 class="cover-title">跟著摸咕學泰文</h1>
       <span class="cover-en">Learn Thai with MOGU</span>
     </div>
     <div class="spacer"></div>
     <button class="btn primary cover-start" id="start">START</button>
-    <p class="small muted" style="text-align:center">${esc(na.sub)}</p>
-    ${S.onboarded?'<button class="linkbtn" id="today" style="align-self:center">看今天的安排</button>':''}
+    <p class="small muted" style="text-align:center">接下來：${esc(na.sub)}</p>
+    ${S.onboarded?'<button class="linkbtn" id="today" style="align-self:center">今日課表</button>':''}
   </div>`;
   document.getElementById('start').onclick=na.fn;
   const t=document.getElementById('today'); if(t) t.onclick=()=>go({name:'home'});
@@ -1231,6 +1249,12 @@ function renderWelcome(){
   });
   document.getElementById('diag').onclick=()=>{ run={mode:'diag',steps:buildDiag(),i:0,score:{},right:0,total:0,qStart:Date.now(),phase:'night'}; go({name:'run'}); };
   document.getElementById('fresh').onclick=()=>{ S.onboarded=true; touch(); go({name:'home'}); };
+}
+function startSelf(line){
+  const steps = buildNight('learn',line);
+  if(!steps.length) return;
+  run = {mode:'night',kind:'learn',phase:'night',steps,i:0,right:0,total:0,qStart:Date.now()};
+  go({name:'run'});
 }
 function startNight(kind){
   const steps = buildNight(kind);
@@ -1256,7 +1280,7 @@ function addTime(){
 }
 function header(){
   const n=run.steps.length, i=run.i;
-  const title = run.mode==='stagetest'?`${SMAP[run.stage].name}・階段考`:run.mode==='diag'?'程度診斷':run.mode==='test'?'今天考試':run.mode==='book'?'錯題本練習':
+  const title = run.mode==='unit'?`單元 ${UMAP[run.unit].no}・${STEP_TXT[run.step]}`:run.mode==='stagetest'?`${SMAP[run.stage].name}・階段考`:run.mode==='diag'?'程度診斷':run.mode==='test'?'早上複習':run.mode==='book'?'錯題本練習':
     ({relearn:'今晚・錯題重學',learn:'今晚・學習',recall:'今晚・睡前回想'})[run.kind]||'今晚';
   return `<div class="qhead"><button class="linkbtn" id="quit" aria-label="回首頁">✕ 離開</button><div class="progress"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="small muted">${Math.min(i+1,n)} / ${n}</span></div>
   <div class="row between"><span class="small muted">${title}</span><button class="pill ${quiet()?'on':''}" id="qtr" aria-pressed="${quiet()}">安靜：${quiet()?'開':'關'}</button></div>`;
@@ -1279,6 +1303,8 @@ function renderRun(){
   if(q.kind==='reason') return renderReason(q);
   if(q.kind==='spell') return renderSpell(q);
   if(q.kind==='drill') return renderDrill(q);
+  if(q.kind==='teach') return renderTeach(q);
+  if(q.kind==='say') return renderSay(q);
   return renderChoice(q);
 }
 function audioBtn(text,lg){ return text?`<button class="audio ${lg?'lg':''}" data-say="${esc(text)}" aria-label="播放發音">${SPK}</button>`:''; }
@@ -1417,11 +1443,27 @@ function stageRow(s){
     ${s.line!=='C'?`<button class="pill" data-map="${s.id}">${s.line==='L'?'地圖':s.line==='W'?'組字圖':'說明'}</button>`:''}
     ${open && (ready||pass) ? `<button class="pill ${ready?'on':''}" data-test="${s.id}">${pass?'再考一次':'階段考'}</button>`:''}</div>`;
 }
+function unitRow(u){
+  const open=unitOpen(u.id), x=ux(u.id), stp=unitStep(u.id), pp=practiceProgress(u.id), cur=open&&!x.passed;
+  return `<div class="stage ${x.passed?'done':cur?'cur':''} ${open?'':'lock'}"><span class="dot"></span>
+    <div class="grow"><div style="font-weight:800">單元 ${u.no}・${esc(u.name)}</div><div class="small muted">${!open?`單元 ${u.no-1} 過關後開放`:x.passed?`已過關${x.best?`・最高 ${x.best}%`:''}`:`講義 ${u.handout}・${STEP_TXT[stp]}・練習 ${pp.done}/${pp.total}`}</div></div>
+    ${open?`<button class="pill" data-uteach="${u.id}">教學</button><button class="pill" data-uprac="${u.id}">練習</button>`:''}
+    ${open && (stp==='test'||x.passed) ? `<button class="pill ${stp==='test'?'on':''}" data-utest="${u.id}">${x.passed?'再考':'測驗'}</button>`:''}</div>`;
+}
 function renderOverview(){
   $app.innerHTML = `<h1>學習地圖</h1>
-  <p class="small muted">四條線同時前進：字母、聲調、會話、組字。點「地圖」看字母與規則，熟悉後就能參加階段考。</p>
-  ${['L','T','C','W'].map(l=>`<div class="col"><h3 class="muted">${LINES[l]}</h3><div class="path">${STAGES.filter(s=>s.line===l).map(stageRow).join('')}</div></div>`).join('')}
-  <button class="linkbtn" data-go="rules" style="align-self:flex-start">聲調規則表</button>`;
+  <p class="small muted">會話單元跟著上課講義走：每課先教學、再練習，最後測驗。</p>
+  <div class="col"><h3 class="muted">會話單元</h3><div class="path">${UNITS.map(unitRow).join('')}</div></div>
+  <div class="col"><h3 class="muted">自主練習・字母（不排入每日）</h3>
+    <button class="btn" id="selfL">練一輪字母（約 5 分鐘）</button>
+    <div class="path">${STAGES.filter(s=>s.line==='L').map(stageRow).join('')}</div></div>
+  <div class="col"><h3 class="muted">自主練習・聲調（暫停中，只保留聽聲調）</h3>
+    <div class="path">${stageRow(SMAP.T1)}</div>
+    <button class="linkbtn" data-go="rules" style="align-self:flex-start">聲調規則表</button></div>`;
+  $app.querySelectorAll('[data-uteach]').forEach(b=>b.onclick=()=>startUnit(b.dataset.uteach,'teach'));
+  $app.querySelectorAll('[data-uprac]').forEach(b=>b.onclick=()=>{ const id=b.dataset.uprac; if(!ux(id).taught) return startUnit(id,'teach'); startUnit(id,'practice'); });
+  $app.querySelectorAll('[data-utest]').forEach(b=>b.onclick=()=>startUnit(b.dataset.utest,'test'));
+  document.getElementById('selfL').onclick=()=>startSelf('L');
   $app.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>startStageTest(b.dataset.test));
   $app.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{ mapState.sel=null; go({name:'map',sid:b.dataset.map}); });
   $app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go({name:b.dataset.go}));
@@ -1580,6 +1622,7 @@ function grade(q,ok){
     return;
   }
   q.items.forEach(id=>record(id,ok,q.qt,q.cat));
+  unitCount(q,ok);
 }
 function feedback(ok,explain,audio){
   const fb=document.getElementById('fb');
@@ -1666,14 +1709,17 @@ function renderDrill(q){
     const distract = shuffle(VOCAB.filter(w=>w.stage===topic && !ans.includes(w.th))).slice(0,2).map(w=>w.th);
     q.bank = shuffle(ans.concat(distract)).map((t,i)=>({t,i,used:false})); q.sel=[];
   }
-  const tile = (b,where) => `<button class="tile ${where==='bank'&&b.used?'used':''}" data-${where}="${b.i}"><span class="t">${esc(b.t)}</span>${romanSpan(b.t,wordRoman(b.t),'s')}</button>`;
-  const modelHtml = q.heard ? `<div class="row">${audioBtn(q.heard,true)}<div class="col" style="gap:0"><span class="small muted">對方說</span><span class="th" style="font-size:20px">${q.done?esc(q.heard):'（點喇叭聽）'}</span></div></div>`
-    : `<div class="row" style="flex-wrap:wrap"><span class="small muted">原句</span><span class="th" style="font-size:24px;font-weight:600">${esc(q.model.join(''))}</span>${audioBtn(q.model.join(''))}</div>`;
+  const tile = (b,where) => romanFirst()
+    ? `<button class="tile ${where==='bank'&&b.used?'used':''}" data-${where}="${b.i}"><span class="tr">${esc(wordRoman(b.t)||b.t)}</span><span class="s th">${esc(b.t)}</span></button>`
+    : `<button class="tile ${where==='bank'&&b.used?'used':''}" data-${where}="${b.i}"><span class="t">${esc(b.t)}</span>${romanSpan(b.t,wordRoman(b.t),'s')}</button>`;
+  const rs = toks => toks.map(t=>wordRoman(t)||t).join(' ');
+  const modelHtml = q.heard ? `<div class="row">${audioBtn(q.heard,true)}<div class="col" style="gap:0"><span class="small muted">對方說</span><span style="font-size:20px">${q.done?(romanFirst()?rBlock(q.heard,segR(q.heard),20):esc(q.heard)):'（點喇叭聽）'}</span></div></div>`
+    : `<div class="row" style="flex-wrap:wrap"><span class="small muted">原句</span>${romanFirst()?rBlock(q.model.join(''),rs(q.model),22):`<span class="th" style="font-size:24px;font-weight:600">${esc(q.model.join(''))}</span>`}${audioBtn(q.model.join(''))}</div>`;
   $app.innerHTML = `${header()}
   <span class="pill" style="align-self:flex-start">${DT[q.dtype]}</span>
   <h2>${esc(q.instr)}</h2>
   <div class="card">${modelHtml}<div class="row"><span class="small muted">提示</span><span style="font-size:18px;font-weight:700">${esc(q.cue)}</span></div></div>
-  <p class="small muted">先在心裡說一次，再排字卡。${romanMode()==='auto'?'拼音模糊的字代表你已認得它的所有子音，點一下可看。':romanMode()==='hide'?'拼音已隱藏，點一下可看。':''}</p>
+  <p class="small muted">先在心裡說一次，再排字卡。${romanMode()==='auto'?'拼音模糊的字代表你已認得它的所有子音，點一下可看。':''}</p>
   <div class="answer tiles">${q.sel.map(i=>tile(q.bank[i],'ans')).join('')}</div>
   <div class="tiles">${q.bank.map(b=>tile(b,'bank')).join('')}</div>
   <div id="fb"></div><div class="spacer"></div><div id="nx">${q.done?'':`<button class="btn primary" id="chk" ${q.sel.length?'':'disabled'}>檢查</button>`}</div>`;
@@ -1691,16 +1737,297 @@ function renderDrill(q){
     run.total++; if(ok) run.right++;
     q.items.forEach(id=>record(id, ok, 'drill', sameSet?'order':'vocab'));
     const a = q.answers[0], sentence = a.join('');
-    feedback(ok, `<span class="th" style="font-size:22px">${esc(sentence)}</span><br>${a.map(t=>`${esc(t)} ${esc(wordRoman(t))}`).join('・')}${!ok&&sameSet?'<br>字都對了，順序要再調整：泰語修飾語放在後面。':''}`, sentence.replace('Alvis',' Alvis '));
+    unitCount(q,ok);
+    feedback(ok, `${rBlock(sentence,rs(a),22)}<br><span class="small">${a.map(t=>`${esc(wordRoman(t)||t)} ${esc((WMAP[t]||{}).zh||'')}`).join('・')}</span>${!ok&&sameSet?'<br>字都對了，順序要再調整：泰語修飾語放在後面。':''}`, sentence.replace('Alvis',' Alvis '));
   };
+}
+
+/* =========================================================
+   v2.0 會話單元：每課「教學 → 練習 → 測驗」，以拼音為主
+   ========================================================= */
+// 句子用字卡組成：字串＝單字表裡的字；陣列＝[泰文, 拼音, 意思]（單字表沒有的片語）
+const tokTh = t => Array.isArray(t)?t[0]:t;
+const tokR  = t => Array.isArray(t)?t[1]:(WMAP[t]?WMAP[t].r:(KMAP[t]?KMAP[t].r:t));
+const sentTh = toks => toks.map(tokTh).join('');
+const sentR  = toks => toks.map(tokR).join(' ');
+const sentSay = toks => toks.map(tokTh).join('').replace('Alvis',' Alvis ');
+const UNITS = [
+ {id:'U1',no:1,name:'問候與禮貌',handout:'1.1–1.3',stages:['C1'],topics:['C1'],roots:[],
+  goal:'見面打招呼、道謝、道歉、道別；句尾加上 ครับ，聽起來就有禮貌。',
+  patterns:[
+   {toks:['สวัสดี','ครับ'],gloss:['你好','（禮貌）'],zh:'你好',why:'男生句尾加 <b>ครับ</b>（kráp），女生加 <b>ค่ะ</b>（kâ）。幾乎每一句都可以加，聽起來就有禮貌。'},
+   {toks:['ขอบคุณ','มาก','ครับ'],gloss:['謝謝','很','（禮貌）'],zh:'非常謝謝',why:'程度詞放在後面：「謝謝＋很」＝非常感謝。泰文的修飾語幾乎都放在後面，和中文相反。'},
+   {toks:['ขอโทษ','ครับ'],gloss:['對不起','（禮貌）'],zh:'對不起',why:'道歉用 <b>ขอโทษ</b>。對方通常回 <b>ไม่เป็นไร</b>（沒關係），這是泰國人最常說的一句話，被道謝時也能用。'}
+  ],
+  dialog:[
+   {who:'A',toks:['สวัสดี','ครับ'],zh:'你好'},{who:'B',toks:['สวัสดี','ครับ'],zh:'你好'},
+   {who:'A',toks:['ขอบคุณ','มาก','ครับ'],zh:'非常謝謝'},{who:'B',toks:['ไม่เป็นไร','ครับ'],zh:'沒關係'},
+   {who:'A',toks:['บ๊ายบาย','โชคดี','นะ','ครับ'],zh:'掰掰，祝你好運喔'},{who:'B',toks:['บ๊ายบาย','ครับ'],zh:'掰掰'}
+  ]},
+ {id:'U2',no:2,name:'感受與自我介紹',handout:'1.4–1.5',stages:['C2','C3','W1'],topics:['C2','C3'],
+  roots:[{title:'ใจ 心',note:W_RULE.W1,stage:'W1'},
+         {title:'X＋國名',note:'<b>คน</b> 人／<b>ภาษา</b> 語／<b>อาหาร</b> 菜／<b>ประเทศ</b> 國，後面接國名。和中文順序相反：「泰國菜」＝ อาหาร＋ไทย。',
+          rows:[[['คน','ไทย'],'泰國人'],[['ภาษา','ไทย'],'泰語'],[['อาหาร','ไทย'],'泰國菜'],[['คน','ไต้หวัน'],'台灣人'],[['ประเทศ','ญี่ปุ่น'],'日本（國）']]}],
+  goal:'問「你好嗎、好吃嗎」並用 很／不／不太 回答；說出自己叫什麼、從哪裡來。',
+  patterns:[
+   {toks:['สบาย','ดี','ไหม','ครับ'],gloss:['舒服','好','嗎','（禮貌）'],zh:'你好嗎？',why:'問句把 <b>ไหม</b>（嗎）放在最後。形容詞直接當動詞用，不需要「是」。回答：<b>สบายดี</b>（很好）／<b>ไม่ค่อยสบาย</b>（不太舒服）。'},
+   {toks:['อร่อย','ไหม'],gloss:['好吃','嗎'],zh:'好吃嗎？',why:'回答有四種程度：<b>อร่อย</b> 好吃／<b>อร่อยมาก</b> 很好吃／<b>ไม่อร่อย</b> 不好吃／<b>ไม่ค่อยอร่อย</b> 不太好吃。換一個形容詞就能問別的事。'},
+   {toks:['ผม','เป็น','คน','ไต้หวัน'],gloss:['我','是','人','台灣'],zh:'我是台灣人',why:'<b>เป็น</b> 是「身分」的是。修飾語放後面：<b>คน</b>（人）＋<b>ไต้หวัน</b>（台灣）＝台灣人。'},
+   {toks:['คุณ','มาจาก','ไหน'],gloss:['你','來自','哪裡'],zh:'你從哪裡來？',why:'疑問詞放在答案原本的位置：ผมมาจาก<b>ไต้หวัน</b> → คุณมาจาก<b>ไหน</b>？'},
+   {toks:['คุณ','ชื่อ','อะไร'],gloss:['你','叫做','什麼'],zh:'你叫什麼名字？',why:'同樣把 <b>อะไร</b>（什麼）放在答案的位置。回答：ผมชื่อ Alvis。'}
+  ],
+  dialog:[
+   {who:'A',toks:['สวัสดี','ครับ','สบาย','ดี','ไหม','ครับ'],zh:'你好，你好嗎？'},{who:'B',toks:['สบาย','ดี','ครับ','คุณ','ชื่อ','อะไร','ครับ'],zh:'很好。你叫什麼名字？'},
+   {who:'A',toks:['ผม','ชื่อ','Alvis','ครับ'],zh:'我叫 Alvis'},{who:'B',toks:['คุณ','มาจาก','ไหน','ครับ'],zh:'你從哪裡來？'},
+   {who:'A',toks:['ผม','เป็น','คน','ไต้หวัน','ครับ'],zh:'我是台灣人'},{who:'B',toks:['อาหาร','ไทย','อร่อย','ไหม','ครับ'],zh:'泰國菜好吃嗎？'},
+   {who:'A',toks:['อร่อย','มาก','ครับ'],zh:'很好吃'}
+  ]},
+ {id:'U3',no:3,name:'要不要、會不會、去哪裡',handout:'1.6',stages:['C4','C5'],topics:['C4','C5'],roots:[],
+  goal:'用動詞問「要不要、會不會、去哪裡、做起來怎樣」，並直接重複動詞回答。',
+  patterns:[
+   {toks:['กิน','ไหม'],gloss:['吃','嗎'],zh:'要吃嗎？',why:'動詞也用同一個問句。回答不說「是」，直接重複動詞：<b>กิน</b>（吃）／<b>ไม่กิน</b>（不吃）。'},
+   {toks:['พูด','ภาษา','ไทย','ได้','ไหม'],gloss:['說','語','泰','得','嗎'],zh:'會說泰語嗎？',why:'<b>ได้</b>（得）放在動詞和受詞後面，問「能不能」。回答：<b>พูดได้</b>（會說）／<b>พูดไม่ได้</b>（不會說）。'},
+   {toks:['เอา','อะไร'],gloss:['要','什麼'],zh:'要什麼？',why:'<b>อะไร</b>（什麼）放在句尾。<b>อยากกินอะไร</b>＝想吃什麼。'},
+   {toks:['เรียน','ที่','ไหน'],gloss:['學','在','哪裡'],zh:'在哪裡學？',why:'「在哪裡」放在動詞後面，和中文相反。去哪裡更簡單：<b>ไปไหน</b>。'},
+   {toks:['เรียน','ยาก','ไหม'],gloss:['學','難','嗎'],zh:'學起來難嗎？',why:'動詞後面直接接形容詞，問做起來怎麼樣。回答用單元 2 的方式：<b>ยาก</b>／<b>ไม่ยาก</b>／<b>ไม่ค่อยยาก</b>。'}
+  ],
+  dialog:[
+   {who:'A',toks:['ไป','ไหน','ครับ'],zh:'去哪裡？'},{who:'B',toks:['ไป','เรียน','ภาษา','ไทย','ครับ'],zh:'去學泰語'},
+   {who:'A',toks:['เรียน','ยาก','ไหม','ครับ'],zh:'學起來難嗎？'},{who:'B',toks:['ไม่','ค่อย','ยาก','ครับ'],zh:'不太難'},
+   {who:'A',toks:['พูด','ภาษา','ไทย','ได้','ไหม','ครับ'],zh:'會說泰語嗎？'},{who:'B',toks:['พูด','ได้','ครับ'],zh:'會說'},
+   {who:'A',toks:['อยาก','กิน','อะไร','ครับ'],zh:'想吃什麼？'},{who:'B',toks:['อยาก','กิน','อาหาร','ไทย','ครับ'],zh:'想吃泰國菜'}
+  ]},
+ {id:'U4',no:4,name:'有沒有、在哪裡',handout:'1.7',stages:['C6','W2','W3'],topics:['C6'],
+  roots:[{title:'吃喝：主食＋做法',note:W_RULE.W2,stage:'W2'},{title:'地方與交通：類別在前',note:W_RULE.W3,stage:'W3'}],
+  goal:'在店裡問有沒有、點東西，在外面問東西在哪裡。',
+  patterns:[
+   {toks:['มี','น้ำ','ไหม','ครับ'],gloss:['有','水','嗎','（禮貌）'],zh:'有水嗎？',why:'問有沒有：<b>มี</b>＋東西＋<b>ไหม</b>。回答直接重複動詞：<b>มี</b>（有）／<b>ไม่มี</b>（沒有）。'},
+   {toks:['เอา','ชาเย็น','ครับ'],gloss:['要','泰式冰奶茶','（禮貌）'],zh:'我要泰式冰奶茶',why:'點餐最簡單的說法：<b>เอา</b>（要）＋東西＋ครับ。'},
+   {toks:['ห้องน้ำ','อยู่','ที่','ไหน'],gloss:['廁所','在','（地方）','哪裡'],zh:'廁所在哪裡？',why:'東西放最前面，後面接 <b>อยู่ที่ไหน</b>（在哪裡）。想問「哪個位置」就換成 <b>อยู่ตรงไหน</b>。'}
+  ],
+  dialog:[
+   {who:'A',toks:['มี','ชาเย็น','ไหม','ครับ'],zh:'有泰式冰奶茶嗎？'},{who:'B',toks:['มี','ครับ'],zh:'有'},
+   {who:'A',toks:['เอา','ชาเย็น','ครับ'],zh:'我要泰式冰奶茶'},{who:'B',toks:[['ได้','dâai','好的'],'ครับ'],zh:'好的'},
+   {who:'A',toks:['ห้องน้ำ','อยู่','ที่','ไหน','ครับ'],zh:'廁所在哪裡？'},{who:'B',toks:['อยู่',['ตรงนั้น','dtrong-nán','那邊'],'ครับ'],zh:'在那邊'},
+   {who:'A',toks:['ขอบคุณ','ครับ'],zh:'謝謝'}
+  ]}
+];
+const UMAP = Object.fromEntries(UNITS.map(u=>[u.id,u]));
+function unitItems(uid){
+  const u=UMAP[uid]; const ids=[];
+  u.stages.forEach(sid=>stageItems(sid).forEach(id=>{ if(ITEM[id] && ITEM[id].stage!=='X' && ITEM[id].th!=='Alvis') ids.push(id); }));
+  const words = new Set(ids.filter(id=>ITEM[id].kind==='w').map(id=>ITEM[id].th));
+  return ids.filter(id=>!(ITEM[id].kind==='k' && words.has(ITEM[id].th)));
+}
+function ux(uid){ S.units=S.units||{}; return S.units[uid] || (S.units[uid]={taught:false,ok:{},drillOk:0,passed:false,best:0}); }
+function unitOpen(uid){ const i=UNITS.findIndex(u=>u.id===uid); return i===0 || ux(UNITS[i-1].id).passed || ux(uid).passed; }
+function itemDone(uid,id){ return (ux(uid).ok[id]||0)>=2 || lvl(id)>=2; }
+function practiceProgress(uid){ const ids=unitItems(uid); return {done:ids.filter(id=>itemDone(uid,id)).length,total:ids.length,drill:Math.min(4,ux(uid).drillOk||0)}; }
+function practiceDone(uid){ const p=practiceProgress(uid); return p.done===p.total && p.drill>=4; }
+function unitStep(uid){ const u=ux(uid); if(!u.taught) return 'teach'; if(u.passed) return 'done'; return practiceDone(uid)?'test':'practice'; }
+function currentUnit(){ return UNITS.find(u=>unitOpen(u.id) && !ux(u.id).passed) || null; }
+function migrateUnits(){
+  UNITS.forEach(u=>{ const x=ux(u.id); if(x.migrated) return;
+    if(u.stages.every(sid=>stagePassed(sid))) x.passed=true;
+    if(unitItems(u.id).every(isIntro)) x.taught=true;
+    x.migrated=true; });
+}
+const STEP_TXT = {teach:'教學',practice:'練習',test:'測驗',done:'已過關'};
+function unitCount(q,ok){
+  if(!run || run.mode!=='unit' || run.step!=='practice' || !ok) return;
+  const x=ux(run.unit);
+  (q.items||[]).forEach(id=>{ x.ok[id]=(x.ok[id]||0)+1; });
+  if(q.kind==='drill' || q.qt==='reply') x.drillOk=(x.drillOk||0)+1;
+}
+function romanFirst(){ return romanMode()!=='auto'; }
+// 拼音為主的單字／句子顯示：拼音大、泰文小
+function rBlock(th,r,size){ return romanFirst()
+  ? `<span class="rb"><span class="rr" style="font-size:${size||22}px">${esc(r)}</span><span class="rt th">${esc(th)}</span></span>`
+  : `<span class="rb"><span class="th" style="font-size:${(size||22)+4}px;font-weight:600">${esc(th)}</span><span class="rt">${esc(r)}</span></span>`; }
+
+// 把一串泰文切回單字，拿到拼音（最長比對）
+function segR(th){
+  const keys = Object.keys(WMAP).concat(Object.keys(KMAP)).sort((a,b)=>b.length-a.length); const out=[]; let i=0;
+  while(i<th.length){ const k=keys.find(k=>th.startsWith(k,i)); if(k){ out.push(tokR(k)); i+=k.length; } else { out.push(th[i]); i++; } }
+  return out.join(' ');
+}
+/* ---------- 單元題型 ---------- */
+function unitPool(it,uid){ const ids=unitItems(uid).filter(id=>id!==it.id && ITEM[id].kind===it.kind); const other=Object.values(ITEM).filter(x=>x.kind===it.kind && x.id!==it.id && x.stage!=='X' && x.th!=='Alvis'); return uniqBy(shuffle(ids.map(i=>ITEM[i])).concat(shuffle(other)),x=>x.zh); }
+function qListenMeaning(it,uid){
+  const opts = uniqBy([it].concat(unitPool(it,uid)),x=>x.zh).slice(0,4);
+  return {qt:'listen',items:[it.id],cat:'sound',prompt:'聽聽看：是什麼意思？',big:'',audio:it.th,autoplay:true,needsAudio:true,one:true,
+    opts:shuffle(opts).map(x=>({key:x.zh,html:`<span style="font-size:18px;font-weight:700">${esc(x.zh)}</span>`})),ans:it.zh,
+    explain:`${rBlock(it.th,it.r,20)}：<b>${esc(it.zh)}</b>${it.kind==='k'?'<br>'+partsLine(it):''}`};
+}
+function qZhToRoman(it,uid){
+  const opts = uniqBy([it].concat(unitPool(it,uid)),x=>x.r).slice(0,4);
+  return {qt:'recall',items:[it.id],cat:'vocab',prompt:`「${esc(it.zh)}」怎麼說？`,big:'',one:true,
+    opts:shuffle(opts).map(x=>({key:x.th,html:rBlock(x.th,x.r,20)})),ans:it.th,after:it.th,
+    explain:`${rBlock(it.th,it.r,20)}：<b>${esc(it.zh)}</b>${it.kind==='k'?'<br>'+partsLine(it):''}`};
+}
+function qSayItem(it){ return {kind:'say',qt:'say',items:[it.id],cat:'vocab',zh:it.zh,th:it.th,r:it.r,say:it.th}; }
+function qSaySentence(toks,zh){ return {kind:'say',qt:'say',items:[],cat:'order',zh,th:sentTh(toks),r:sentR(toks),say:sentSay(toks)}; }
+function unitLines(){ return UNITS.flatMap(u=>u.dialog); }
+function qReply(uid){
+  const d=UMAP[uid].dialog; const pairs=[];
+  for(let i=0;i<d.length-1;i++) if(d[i].who!==d[i+1].who) pairs.push([d[i],d[i+1]]);
+  const [a,b]=pick(pairs);
+  const wrong = uniqBy(shuffle(unitLines().filter(l=>sentTh(l.toks)!==sentTh(b.toks) && sentTh(l.toks)!==sentTh(a.toks))),l=>sentTh(l.toks)).slice(0,3);
+  return {qt:'reply',items:[],cat:'order',prompt:'對方這樣說，你要怎麼回？',
+    big:`<div class="card"><div class="row"><span class="small muted" style="flex:none">對方說</span><span class="grow">${rBlock(sentTh(a.toks),sentR(a.toks),20)}</span></div></div>`,
+    audio:sentSay(a.toks),autoplay:true,one:true,
+    opts:shuffle([b].concat(wrong)).map(l=>({key:sentTh(l.toks),html:rBlock(sentTh(l.toks),sentR(l.toks),18)})),ans:sentTh(b.toks),after:sentSay(b.toks),
+    explain:`對方：${esc(a.zh)}<br>回答：${rBlock(sentTh(b.toks),sentR(b.toks),18)}　<b>${esc(b.zh)}</b>`};
+}
+function unitItemQ(id,uid,forTest){
+  const it=ITEM[id];
+  if(it.kind==='k'){ const g=[()=>qkDecomp(it),()=>qkMeaning(it),()=>qkBuild(it),()=>qListenMeaning(it,uid),()=>qkContrast(it)]; let q=null; for(let n=0;n<6&&!q;n++) q=pick(g)(); return q||qkMeaning(it); }
+  const g=[()=>qListenMeaning(it,uid),()=>qZhToRoman(it,uid)];
+  if(!forTest && Math.random()<0.2) return qSayItem(it);
+  return pick(g)();
+}
+function buildTeach(uid){
+  const u=UMAP[uid], steps=[{kind:'teach',t:'goal',unit:uid}];
+  const words = unitItems(uid).filter(id=>ITEM[id].kind==='w');
+  for(let i=0;i<words.length;i+=5) steps.push({kind:'teach',t:'words',unit:uid,ids:words.slice(i,i+5),part:Math.floor(i/5)+1,parts:Math.ceil(words.length/5)});
+  u.roots.forEach(r=>steps.push({kind:'teach',t:'root',unit:uid,root:r}));
+  u.patterns.forEach((p,i)=>steps.push({kind:'teach',t:'pattern',unit:uid,p,n:i+1,of:u.patterns.length}));
+  steps.push({kind:'teach',t:'dialog',unit:uid});
+  if(unitLetters(uid).length) steps.push({kind:'teach',t:'letters',unit:uid});
+  return steps;
+}
+function buildUnitPractice(uid){
+  const ids = unitItems(uid), x=ux(uid);
+  const order = shuffle(ids).sort((a,b)=>((x.ok[a]||0)+(lvl(a)>=2?2:0))-((x.ok[b]||0)+(lvl(b)>=2?2:0)));
+  const steps = order.slice(0,6).map(id=>unitItemQ(id,uid,false)).filter(Boolean);
+  const u=UMAP[uid];
+  for(let i=0;i<2;i++){ const q=genDrill(pick(u.topics)); if(q) steps.push(q); }
+  steps.push(qReply(uid));
+  const s = Math.random()<0.5 ? pick(u.patterns) : pick(u.dialog);
+  steps.push(qSaySentence(s.toks,s.zh));
+  return shuffle(steps.slice(0,-1)).concat(steps.slice(-1));
+}
+function buildUnitTest(uid){
+  const ids=shuffle(unitItems(uid)), u=UMAP[uid], steps=[];
+  for(let i=0;i<9;i++) steps.push(unitItemQ(ids[i%ids.length],uid,true));
+  for(let i=0;i<4;i++){ const q=genDrill(u.topics[i%u.topics.length]); if(q) steps.push(q); }
+  steps.push(qReply(uid)); steps.push(qReply(uid));
+  return shuffle(steps.filter(Boolean)).slice(0,15);
+}
+function startUnit(uid,step){
+  step = step||unitStep(uid); if(step==='done') step='practice';
+  const steps = step==='teach'?buildTeach(uid):step==='test'?buildUnitTest(uid):buildUnitPractice(uid);
+  const x=ux(uid), i0 = step==='teach' && !x.taught && x.tpos && x.tpos<steps.length ? x.tpos : 0;
+  run = {mode:'unit',unit:uid,step,phase:'night',steps,i:i0,right:0,total:0,qStart:Date.now()};
+  go({name:'run'});
+}
+function startReview(){
+  const steps = buildDayTest().slice(0,8);
+  if(!steps.length) return go({name:'home'});
+  run = {mode:'test',phase:'test',steps,i:0,right:0,total:0,qStart:Date.now()};
+  go({name:'run'});
+}
+function reviewCount(){ const tp=testPlan(); return Math.min(8,tp.A.length+tp.B.length+tp.sk.length); }
+
+/* ---------- 本課字母：從這課的字挑 1–2 個 ---------- */
+function firstCons(th){ return [...th].find(ch=>CMAP[ch]); }
+function unitLetters(uid){
+  const cnt={};
+  unitItems(uid).forEach(id=>{ const ch=firstCons(ITEM[id].th); if(ch && CMAP[ch].freq) cnt[ch]=(cnt[ch]||0)+1; });
+  return Object.entries(cnt).sort((a,b)=>(lvl('c:'+a[0])>=2)-(lvl('c:'+b[0])>=2) || b[1]-a[1]).slice(0,2).map(e=>CMAP[e[0]]);
+}
+
+/* ---------- 教學卡 ---------- */
+function markIntro(id){
+  const s=st(id), d=dayRec();
+  if(s.seen<=0) s.seen=0.5;
+  if(!s.introDay) s.introDay=dayKey();
+  if(!d.newIds.includes(id)) d.newIds.push(id);
+}
+function glossTable(p){
+  return `<div class="gloss">${p.toks.map((t,i)=>`<div class="g"><span class="rr">${esc(tokR(t))}</span><span class="th rt">${esc(tokTh(t))}</span><b class="small">${esc(p.gloss[i]||'')}</b></div>`).join('')}</div>`;
+}
+function renderTeach(q){
+  const u=UMAP[q.unit]; let html='', btn='下一頁';
+  if(q.t==='goal'){
+    html = `<div class="card" style="align-items:center;text-align:center">${mogu('read',120)}<span class="small muted">單元 ${u.no}・講義 ${u.handout}</span><h1>${esc(u.name)}</h1>
+      <p><b>學完你會說：</b>${esc(u.goal)}</p></div>
+      <div class="card"><h3>這課的三步</h3><p class="small">① 教學：一頁一個重點，不計分<br>② 練習：答錯也沒關係，每個字答對 2 次就能考試<br>③ 測驗：15 題，答對 80% 過關</p></div>`;
+    btn='開始';
+  }
+  if(q.t==='words'){
+    html = `<h2>單字 ${q.part} / ${q.parts}</h2><p class="small muted">先聽，再跟著在心裡念一次。</p>
+      <div class="col" style="gap:8px">${q.ids.map(id=>{ const w=ITEM[id]; return `<div class="exrow"><span class="grow">${rBlock(w.th,w.r,24)}<span style="display:block;font-weight:700;margin-top:2px">${esc(w.zh)}</span></span>${audioBtn(w.th)}</div>`; }).join('')}</div>`;
+  }
+  if(q.t==='root'){
+    const r=q.root;
+    const rows = r.stage ? COMPS.filter(k=>k.stage===r.stage) : null;
+    html = `<div class="card row" style="align-items:flex-start">${mogu('read',64)}<div class="col" style="gap:4px;flex:1;min-width:0"><span class="small muted">字根家族</span><h2>${esc(r.title)}</h2></div></div>
+      <div class="card"><p>${r.note}</p></div>
+      <p class="small muted">先看零件猜猜看，再點一下看答案。</p>
+      <div class="col" style="gap:8px">${(rows||[]).map(k=>`<button class="guess" data-rev>${rBlock(k.th,k.r,22)}<span class="small">${partsLine(k)} → ？</span><b class="ans">${esc(k.zh)}</b></button>`).join('')}
+      ${(r.rows||[]).map(([toks,zh])=>`<button class="guess" data-rev>${rBlock(sentTh(toks),sentR(toks),22)}<span class="small">${toks.map(t=>`${esc(tokTh(t))} ${esc((WMAP[t]||{}).zh||'')}`).join(' ＋ ')} → ？</span><b class="ans">${esc(zh)}</b></button>`).join('')}</div>`;
+    (rows||[]).forEach(k=>{ if(unitItems(q.unit).includes(k.id)) markIntro(k.id); });
+  }
+  if(q.t==='pattern'){
+    const p=q.p;
+    html = `<span class="small muted">句型 ${q.n} / ${q.of}</span><h2>${esc(p.zh)}</h2>
+      <div class="card" style="align-items:center">${rBlock(sentTh(p.toks),sentR(p.toks),26)}${audioBtn(sentSay(p.toks))}</div>
+      <h3 class="muted">逐字對照</h3>${glossTable(p)}
+      <div class="card row" style="align-items:flex-start">${mogu('read',56)}<p style="flex:1;min-width:0">${p.why}</p></div>`;
+  }
+  if(q.t==='dialog'){
+    html = `<h2>情境對話</h2><p class="small muted">點每一句的喇叭聽，或按「播放全部」。</p>
+      <div class="col" style="gap:8px">${u.dialog.map(l=>`<div class="line ${l.who==='A'?'a':'b'}"><span class="who">${l.who==='A'?'你':'對方'}</span><span class="grow">${rBlock(sentTh(l.toks),sentR(l.toks),19)}<span class="small" style="display:block">${esc(l.zh)}</span></span>${audioBtn(sentSay(l.toks))}</div>`).join('')}</div>
+      <button class="btn" id="playall">播放全部</button>`;
+  }
+  if(q.t==='letters'){
+    const ls=unitLetters(q.unit);
+    html = `<span class="small muted">本課字母</span><h2>這課的字裡藏著 ${ls.length} 個字母</h2>
+      <p class="small muted">不用急著背，先認得它的樣子和聲音。熟了以後，拼音會慢慢換成泰文。</p>
+      ${ls.map(c=>{ const ex=unitItems(q.unit).map(id=>ITEM[id]).filter(w=>firstCons(w.th)===c.ch).slice(0,2);
+        return `<div class="card bar-${c.cls}"><div class="row"><span class="mid-big c-${c.cls}">${c.ch}</span><div class="col" style="gap:2px;flex:1;min-width:0"><b style="font-size:20px">${c.r}</b><span class="small"><span class="chip bg-${c.cls}">${CLS[c.cls]}</span> ${memoLine(c)}</span></div>${audioBtn(consSound(c))}</div>
+        ${ex.map(w=>`<div class="exrow"><span class="th" style="font-size:22px;min-width:72px">${[...w.th].map(ch=>ch===c.ch?`<span class="c-${c.cls}" style="text-decoration:underline">${ch}</span>`:ch).join('')}</span><span class="grow">${esc(w.r)}・${esc(w.zh)}</span>${audioBtn(w.th)}</div>`).join('')}</div>`; }).join('')}`;
+    btn='教學完成';
+  }
+  $app.innerHTML = `${header()}${html}<div class="spacer"></div><button class="btn primary" id="go">${btn}</button>`;
+  bindQuit(); bindAudio();
+  $app.querySelectorAll('[data-rev]').forEach(b=>b.onclick=()=>b.classList.add('show'));
+  const pa=document.getElementById('playall');
+  if(pa) pa.onclick=()=>{ let t=0; u.dialog.forEach(l=>{ setTimeout(()=>say(sentSay(l.toks)),t); t+=Math.max(1600,sentTh(l.toks).length*220); }); };
+  document.getElementById('go').onclick=()=>{
+    if(q.t==='words') q.ids.forEach(markIntro);
+    ux(q.unit).tpos = run.i+1;
+    if(run.i===run.steps.length-1){ ux(q.unit).taught=true; unitItems(q.unit).forEach(id=>{ if(!isIntro(id)) markIntro(id); }); }
+    next();
+  };
+}
+/* ---------- 說出來自評 ---------- */
+function renderSay(q){
+  $app.innerHTML = `${header()}<span class="pill" style="align-self:flex-start">說出來</span>
+    <h2>用泰語說說看</h2>
+    <div class="card" style="align-items:center;text-align:center"><span class="small muted">中文</span><span style="font-size:24px;font-weight:800">${esc(q.zh)}</span></div>
+    <div id="rev">${q.shown?`<div class="card" style="align-items:center">${rBlock(q.th,q.r,24)}${audioBtn(q.say)}</div>`:'<p class="small muted" style="text-align:center">先在心裡（或小聲）說一次，再按「聽答案」。</p>'}</div>
+    <div class="spacer"></div><div id="nx">${q.shown?`<p class="small muted" style="text-align:center">剛剛說得出來嗎？</p><div class="btns"><button class="btn" id="no">還不會</button><button class="btn primary" id="yes">會了</button></div>`:'<button class="btn primary" id="show">聽答案</button>'}</div>`;
+  bindQuit(); bindAudio();
+  const sh=document.getElementById('show');
+  if(sh) sh.onclick=()=>{ q.shown=true; renderSay(q); if(!quiet()) setTimeout(()=>say(q.say),200); };
+  const fin = ok => { run.total++; if(ok) run.right++; q.items.forEach(id=>record(id,ok,'say',ok?null:q.cat)); unitCount(q,ok); next(); };
+  const y=document.getElementById('yes'); if(y) y.onclick=()=>fin(true);
+  const n=document.getElementById('no'); if(n) n.onclick=()=>fin(false);
 }
 
 /* ---------- 錯題本 ---------- */
 function bookData(){
   const by={};
-  S.errors.forEach(e=>{ if(!ITEM[e.id]) return; const b=by[e.id]||(by[e.id]={id:e.id,n:0,last:'',cats:{}}); b.n++; if(e.d>b.last) b.last=e.d; b.cats[e.cat]=(b.cats[e.cat]||0)+1; });
+  // 舊紀錄沒有精確時間：用那天的開始時間，之後任何一次答對都算在它後面
+  const dayStart = k => { const [y,m,dd]=k.split('-').map(Number); return new Date(y,m-1,dd).getTime(); };
+  S.errors.forEach(e=>{ if(!ITEM[e.id]) return; const b=by[e.id]||(by[e.id]={id:e.id,n:0,last:'',lastT:0,cats:{}}); b.n++;
+    if(e.d>b.last) b.last=e.d; const t=e.t||dayStart(e.d); if(t>b.lastT) b.lastT=t; b.cats[e.cat]=(b.cats[e.cat]||0)+1; });
   const all = Object.values(by).map(b=>{ const s=S.items[b.id]||{}; b.cat=Object.entries(b.cats).sort((x,y)=>y[1]-x[1])[0][0];
-    b.weak = !s.lastOk || s.lastOk<=b.last || lvl(b.id)<2; return b; });
+    // 規則 A：最後一次答錯之後，答對一次就算克服
+    const okAfter = s.lastOkT ? s.lastOkT>=b.lastT : (!!s.lastOk && s.lastOk>b.last);
+    b.weak = !okAfter; return b; });
   return {weak:all.filter(b=>b.weak).sort((a,b)=>b.last.localeCompare(a.last)||b.n-a.n), fixed:all.filter(b=>!b.weak)};
 }
 function bookIds(){ return bookData().weak.map(b=>b.id); }
@@ -1758,9 +2085,9 @@ function renderDone(){
   }
   if(run.mode==='test'){
     d.testRight += run.right; d.testTotal += run.total; d.testDone = true;
-    title='今天考試完成'; pose='salute';
+    title='早上複習完成'; pose='salute';
     body = `答對 ${run.right} / ${run.total}（${pct}%）`;
-    extra = d.testWrong.length ? `<div class="note">答錯的 ${d.testWrong.length} 項，今晚會先重學。</div>` : '<div class="note">全部答對，昨晚學的已經升到「熟悉」。</div>';
+    extra = d.testWrong.length ? `<div class="note">答錯的 ${d.testWrong.length} 項已收進錯題本。</div>` : '<div class="note">全部答對！</div>';
   }
   if(run.mode==='stagetest'){
     const pass = pct>=80, sid=run.stage;
@@ -1782,12 +2109,37 @@ function renderDone(){
     }).join('') || '你略過了全部，App 會從中子音開始教。';
     extra = '<p class="small muted">答對的字母已標成「熟悉」，答錯的會重新介紹。</p>';
   }
-  if(run.mode==='book'){ title='錯題練習完成'; pose='salute'; body=`答對 ${run.right} / ${run.total}（${pct}%）`; extra='<p class="small muted">答對的會慢慢移到「已經克服」。</p>'; }
+  let actions = '';
+  if(run.mode==='unit'){
+    const u=UMAP[run.unit], x=ux(run.unit), pp=practiceProgress(run.unit);
+    if(run.step==='teach'){ title='教學完成'; pose='study';
+      body=`接下來做練習：每個字答對 2 次、句型練習 4 次，就能參加測驗。`;
+      actions=`<button class="btn primary" id="again" data-step="practice">開始練習</button>`; }
+    if(run.step==='practice'){ d.rounds++;
+      const ready=practiceDone(run.unit);
+      title = ready?'可以考試了！':'練習完成一輪'; pose = ready?'cheer':'study';
+      body = `這輪答對 ${run.right} / ${run.total}（${pct}%）<div style="margin-top:10px">${meter(pp.done,pp.total)}</div><p class="small muted">練習進度 ${pp.done} / ${pp.total} 項・句型 ${pp.drill} / 4</p>`;
+      actions = ready ? `<button class="btn primary" id="again" data-step="test">開始測驗（15 題）</button><button class="btn" id="again2" data-step="practice">再練一輪</button>`
+                      : `<button class="btn primary" id="again" data-step="practice">再練一輪</button>`; }
+    if(run.step==='test'){
+      const pass=pct>=80; x.best=Math.max(x.best||0,pct);
+      if(pass) x.passed=true;
+      const nx = UNITS[UNITS.indexOf(u)+1];
+      title = pass?`單元 ${u.no} 過關！`:`單元 ${u.no} 還差一點`; pose = pass?'cheer':'think';
+      body = `答對 ${run.right} / ${run.total}（${pct}%）。過關標準 80%。`;
+      extra = pass ? `<div class="note">${nx?`已開放「單元 ${nx.no}・${nx.name}」。`:'目前的單元都過關了！上完下一堂課，把講義傳給 Claude。'}</div>`
+                   : '<div class="note">答錯的題目已收進錯題本。再練一輪，隨時可以重考，題目會重新組合。</div>';
+      actions = pass ? (nx?`<button class="btn primary" id="again" data-unit="${nx.id}" data-step="teach">開始單元 ${nx.no}</button>`:'')
+                     : `<button class="btn primary" id="again" data-step="practice">再練一輪</button>`; }
+  }
+  if(run.mode==='book'){ title='錯題練習完成'; pose='salute'; body=`答對 ${run.right} / ${run.total}（${pct}%）`; extra='<p class="small muted">答對的已經移到「已經克服」；之後再答錯會自動回來。</p>'; }
   if(run.mode==='night' && run.kind==='learn' && reviewOnlyTonight()) pose='tired';
   touch();
   $app.innerHTML = `<div class="card" style="align-items:center;text-align:center">${mogu(pose,132)}<h1>${title}</h1><div style="width:100%">${body}</div></div>${extra}
-  <div class="spacer"></div><button class="btn primary" id="home">回首頁</button>`;
+  <div class="spacer"></div>${actions}<button class="btn ${actions?'':'primary'}" id="home">回首頁</button>`;
   document.getElementById('home').onclick=()=>{ run=null; go({name:'home'}); };
+  const uid = run.unit;
+  $app.querySelectorAll('#again,#again2').forEach(b=>b.onclick=()=>startUnit(b.dataset.unit||uid,b.dataset.step));
 }
 
 /* ---------- 手寫描寫（子音與母音） ---------- */
@@ -1860,8 +2212,8 @@ function renderSettings(){
     <button class="btn" id="test">播放 <span class="th">สวัสดีครับ</span></button>
     ${TTS_OK&&!thaiVoice?`<div class="note">Android：設定 → 系統 → 語言 → 文字轉語音輸出 → 偏好的引擎選「Google 語音服務」→ 下載「泰文」語音資料。完成後重新開啟這個頁面。</div>`:''}
   </div>
-  <div class="card"><h3>拼音顯示</h3><p class="small muted">「自動」：一個字的子音你都熟悉了，拼音就變模糊（點一下可看），讓眼睛慢慢改看泰文。</p>
-    <div class="seg">${[['auto','自動'],['always','永遠顯示'],['hide','隱藏']].map(([k,t])=>`<button class="pill ${rm===k?'on':''}" data-roman="${k}">${t}</button>`).join('')}</div></div>
+  <div class="card"><h3>拼音顯示</h3><p class="small muted">「拼音為主」：拼音大字、泰文小字在下。「泰文為主」：泰文大字，認得子音的字拼音會變模糊（點一下可看）。</p>
+    <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['roman','拼音為主'],['auto','泰文為主']].map(([k,t])=>`<button class="pill ${rm===k?'on':''}" data-roman="${k}">${t}</button>`).join('')}</div></div>
   <div class="card"><h3>字體大小</h3>
     <div class="seg" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['s','小'],['m','標準'],['l','大'],['xl','特大']].map(([k,t])=>`<button class="pill ${sz===k?'on':''}" data-size="${k}">${t}</button>`).join('')}</div></div>
   <div class="card"><h3>夜間模式</h3><p class="small muted">暖色暗底、降低藍光。「自動」只看時間：晚上 7 點到清晨 5 點是暗底，其他時間是奶油白，不跟隨手機的深色模式。</p>
@@ -1905,6 +2257,7 @@ function renderSettings(){
 (function boot(){
   const local = loadLocal();
   if(local) S = normalize(local);
+  migrateUnits();
   render();
   checkSignFont();
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
